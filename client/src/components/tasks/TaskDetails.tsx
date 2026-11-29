@@ -1,4 +1,4 @@
-﻿import { X, Pencil } from 'lucide-react'
+import { X, Pencil } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import type { Task } from '../../types/task'
@@ -68,7 +68,7 @@ export default function TaskDetails({
         role="dialog"
         aria-modal="true"
         aria-labelledby="task-details-title"
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-xl"
+        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-xl"
       >
         <header className="flex items-start justify-between border-b border-slate-200 p-5">
           <div className="min-w-0">

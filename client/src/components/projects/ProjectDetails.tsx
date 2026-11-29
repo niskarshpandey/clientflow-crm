@@ -56,7 +56,7 @@ export default function ProjectDetails({
         role="dialog"
         aria-modal="true"
         aria-labelledby="project-details-title"
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl"
+        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl"
       >
         <div className="flex items-center justify-between border-b border-slate-200 p-6">
           <div className="flex items-center gap-4">

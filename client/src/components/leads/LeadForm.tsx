@@ -117,7 +117,7 @@ export default function LeadForm({
         role="dialog"
         aria-modal="true"
         aria-labelledby="lead-form-title"
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
       >
         <header className="flex items-center justify-between border-b border-slate-200 p-6">
           <div>

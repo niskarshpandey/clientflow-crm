@@ -6,59 +6,96 @@ import {
   ClipboardList,
   Settings,
   Workflow,
-} from "lucide-react";
-import { NavLink } from "react-router-dom";
+  X,
+} from 'lucide-react'
+import { NavLink } from 'react-router-dom'
 
 const navigation = [
-  { name: "Dashboard", path: "/", icon: LayoutDashboard },
-  { name: "Leads", path: "/leads", icon: ContactRound },
-  { name: "Clients", path: "/clients", icon: Users },
-  { name: "Projects", path: "/projects", icon: FolderKanban },
-  { name: "Tasks", path: "/tasks", icon: ClipboardList },
-  { name: "Settings", path: "/settings", icon: Settings },
-];
+  { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
+  { name: 'Leads', path: '/leads', icon: ContactRound },
+  { name: 'Clients', path: '/clients', icon: Users },
+  { name: 'Projects', path: '/projects', icon: FolderKanban },
+  { name: 'Tasks', path: '/tasks', icon: ClipboardList },
+  { name: 'Settings', path: '/settings', icon: Settings },
+]
 
-export default function Sidebar() {
+type SidebarProps = {
+  mobile?: boolean
+  onClose?: () => void
+}
+
+export default function Sidebar({
+  mobile = false,
+  onClose,
+}: SidebarProps) {
   return (
-    <aside className="flex min-h-screen w-64 flex-col border-r border-slate-200 bg-white p-5">
-      <div className="mb-10 flex items-center gap-3">
-        <div className="rounded-xl bg-indigo-600 p-2 text-white">
+    <aside
+      className={`flex w-64 max-w-full flex-col border-r border-slate-200 bg-white p-5 ${
+        mobile ? 'h-full overflow-y-auto' : 'min-h-screen'
+      }`}
+    >
+      <div className="mb-8 flex items-center gap-3">
+        <div className="shrink-0 rounded-xl bg-indigo-600 p-2 text-white">
           <Workflow size={24} />
         </div>
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">ClientFlow</h1>
-          <p className="text-xs text-slate-500">Business Workspace</p>
+
+        <div className="min-w-0 flex-1">
+          <h1 className="text-xl font-bold text-slate-900">
+            ClientFlow
+          </h1>
+          <p className="text-xs text-slate-500">
+            Business Workspace
+          </p>
         </div>
+
+        {mobile && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close navigation"
+            className="shrink-0 rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+          >
+            <X size={20} />
+          </button>
+        )}
       </div>
 
-      <nav className="flex flex-1 flex-col gap-2">
-        {navigation.map((item) => {
-          const Icon = item.icon;
+      <nav
+        aria-label="Main navigation"
+        className="flex flex-1 flex-col gap-2"
+      >
+        {navigation.map(item => {
+          const Icon = item.icon
 
           return (
             <NavLink
               key={item.path}
               to={item.path}
-              end={item.path === "/"}
+              end={item.path === '/dashboard'}
+              onClick={onClose}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-colors ${
                   isActive
-                    ? "bg-indigo-50 text-indigo-700"
-                    : "text-slate-600 hover:bg-slate-100"
+                    ? 'bg-indigo-50 text-indigo-700'
+                    : 'text-slate-600 hover:bg-slate-100'
                 }`
               }
             >
               <Icon size={19} />
               {item.name}
             </NavLink>
-          );
+          )
         })}
       </nav>
 
-      <div className="border-t border-slate-200 pt-5">
-        <p className="text-sm font-semibold text-slate-800">ClientFlow CRM</p>
-        <p className="text-xs text-slate-500">Development Version</p>
+      <div className="mt-5 border-t border-slate-200 pt-5">
+        <p className="text-sm font-semibold text-slate-800">
+          ClientFlow CRM
+        </p>
+        <p className="text-xs text-slate-500">
+          Development Version
+        </p>
       </div>
     </aside>
-  );
+  )
 }

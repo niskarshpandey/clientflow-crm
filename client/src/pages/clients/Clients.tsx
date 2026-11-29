@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Plus,
   Search,
@@ -285,7 +285,7 @@ export default function Clients() {
 
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 p-5">
 
-          <div className="relative min-w-[200px] flex-1">
+          <div className="relative min-w-0 basis-full flex-1 sm:min-w-[200px] sm:basis-auto">
             <Search
               size={18}
               className="absolute left-3 top-3 text-slate-400"

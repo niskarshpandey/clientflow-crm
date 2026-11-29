@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { X, Loader2 } from 'lucide-react'
 
@@ -222,7 +222,7 @@ export default function TaskForm({
         role="dialog"
         aria-modal="true"
         aria-labelledby="task-form-title"
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-xl"
+        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-xl"
       >
         <header className="flex items-start justify-between border-b border-slate-200 p-5">
           <div>

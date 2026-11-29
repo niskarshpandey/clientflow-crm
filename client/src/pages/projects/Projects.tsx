@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import {
   Plus,
@@ -319,7 +319,7 @@ export default function Projects() {
       <div className="rounded-xl border border-slate-200 bg-white p-4">
         <div className="flex flex-wrap items-center gap-3">
 
-          <div className="relative min-w-[200px] flex-1">
+          <div className="relative min-w-0 basis-full flex-1 sm:min-w-[200px] sm:basis-auto">
             <Search
               size={18}
               className="absolute left-3 top-3 text-slate-400"

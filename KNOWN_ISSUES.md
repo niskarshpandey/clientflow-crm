@@ -59,8 +59,16 @@
 
 ## TODO-001: Mobile Responsiveness
 - Priority: High
-- Status: Pending
-- Task: Verify and improve mobile layouts, navigation, tables, forms and dialogs.
+- Status: Completed - Local browser verification
+- Implemented responsive mobile navigation and desktop sidebar restoration.
+- Added hamburger menu, backdrop dismissal, Escape support and focus restoration.
+- Improved responsive filters and dynamic viewport dialog heights.
+- Manual mobile checks: 14/14 passed.
+- Mobile navigation checks: 33/33 passed.
+- Populated mobile checks: 20/20 passed.
+- Verified four populated tables across three mobile and tablet viewport sizes.
+- Verified lead form visibility, input, scrolling, cancellation and reset.
+- Physical device, cross-browser and additional form coverage remain pending.
 
 ## TODO-002: Production Security
 - Priority: High
@@ -97,3 +105,17 @@
 - ESLint: Passed.
 - Local regression verification: Completed.
 - Production readiness: Pending.
+
+## TEST-003: Mobile and Full Regression Verification
+- Priority: High
+- Status: Passed in separate local test runs
+- Frontend Playwright cases: 5/5 passed.
+- Backend API cases: 2/2 passed.
+- Total logged verification checks: 211.
+- Frontend build, backend build and ESLint passed.
+- Seeded mobile and workspace record cleanup completed without errors.
+- Temporary test accounts remain in the database.
+- Combined regression encountered HTTP 429 due to rate limiting.
+- Subsequent separate test runs passed after server recovery.
+- Dedicated test environment and configurable rate limits are pending.
+- Production security and deployment verification remain pending.

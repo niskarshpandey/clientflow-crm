@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { X, Loader2 } from 'lucide-react'
 import type { Client, ClientInput, ClientStatus } from '../../types/client'
@@ -96,7 +96,7 @@ export default function ClientForm({ client, onClose, onSave }: Props) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="client-form-title"
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl"
+        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl"
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-5">
           <div>
