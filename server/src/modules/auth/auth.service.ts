@@ -36,19 +36,36 @@ export async function registerUser(data: {
   const hashedPassword = await bcrypt.hash(data.password, 12)
 
   try {
-    return await prisma.user.create({
-      data: {
-        name: data.name,
-        email: data.email,
-        password: hashedPassword
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        createdAt: true
-      }
+    return await prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: {
+          name: data.name,
+          email: data.email,
+          password: hashedPassword
+        },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          createdAt: true
+        }
+      })
+
+      await tx.workspace.create({
+        data: {
+          name: `${user.name}'s Workspace`,
+          slug: `personal-${user.id}`,
+          members: {
+            create: {
+              userId: user.id,
+              role: 'ADMIN'
+            }
+          }
+        }
+      })
+
+      return user
     })
   } catch (error) {
     if (

@@ -108,6 +108,51 @@ async function run() {
     console.log('PASS: Successful registrations counted')
     console.log('PASS: Third registration blocked')
 
+    for (const account of [first, second]) {
+      const user = await prisma.user.findUnique({
+        where: { email: account.email },
+        select: {
+          id: true,
+          name: true,
+          role: true,
+          workspaceMemberships: {
+            include: {
+              workspace: true
+            }
+          }
+        }
+      })
+
+      assert.ok(user)
+      assert.equal(user.role, 'USER')
+      assert.equal(user.workspaceMemberships.length, 1)
+
+      const membership = user.workspaceMemberships[0]
+
+      assert.equal(membership.role, 'ADMIN')
+      assert.equal(membership.userId, user.id)
+      assert.equal(
+        membership.workspace.slug,
+        'personal-' + user.id
+      )
+      assert.equal(
+        membership.workspace.name,
+        user.name + "'s Workspace"
+      )
+
+      console.log('PASS: Automatic personal workspace verified')
+    }
+
+    const blockedUser = await prisma.user.findUnique({
+      where: { email: third.email }
+    })
+
+    assert.equal(blockedUser, null)
+
+    console.log('PASS: Blocked registration created no user')
+    console.log('PASS: Platform and workspace roles separated')
+
+
     let token
 
     for (let i = 1; i <= 4; i++) {
@@ -200,10 +245,49 @@ async function run() {
       }
 
       if (databaseVerified && accounts.length > 0) {
-        const cleanup = await prisma.user.deleteMany({
-          where: {
-            email: { in: accounts }
-          }
+        const cleanup = await prisma.$transaction(async (tx) => {
+          const users = await tx.user.findMany({
+            where: {
+              email: { in: accounts }
+            },
+            select: { id: true }
+          })
+
+          const userIds = users.map(user => user.id)
+          const slugs = userIds.map(id => 'personal-' + id)
+
+          const workspaces = await tx.workspace.findMany({
+            where: {
+              slug: { in: slugs }
+            },
+            select: { id: true }
+          })
+
+          const workspaceIds = workspaces.map(workspace => workspace.id)
+
+          await tx.workspaceMember.deleteMany({
+            where: {
+              userId: { in: userIds },
+              workspaceId: { in: workspaceIds }
+            }
+          })
+
+          await tx.workspace.deleteMany({
+            where: {
+              id: { in: workspaceIds }
+            }
+          })
+
+          const deleted = await tx.user.deleteMany({
+            where: {
+              id: { in: userIds },
+              email: { in: accounts }
+            }
+          })
+
+          assert.equal(deleted.count, users.length)
+
+          return deleted
         })
 
         const remaining = await prisma.user.count({
