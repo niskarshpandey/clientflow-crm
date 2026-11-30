@@ -1,3 +1,4 @@
+import { env } from '../../config/env'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import { prisma } from '../../config/prisma'
@@ -9,7 +10,7 @@ export class AuthError extends Error {
 }
 
 function generateToken(userId: string, tokenVersion: number) {
-  const secret = process.env.JWT_SECRET
+  const secret = env.JWT_SECRET
 
   if (!secret || secret.length < 32) {
     throw new Error('JWT_SECRET is not configured securely')

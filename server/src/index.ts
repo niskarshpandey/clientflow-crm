@@ -1,10 +1,13 @@
-﻿import dotenv from 'dotenv'
+import { env } from './config/env'
 import app from './app'
 
-dotenv.config()
+function onListening() {
+  console.log(`ClientFlow API running at http://localhost:${env.PORT}`)
+  console.log(`Environment: ${env.NODE_ENV}`)
+}
 
-const PORT = Number(process.env.PORT) || 5000
-
-app.listen(PORT, () => {
-  console.log(`ClientFlow API running at http://localhost:${PORT}`)
-})
+if (env.NODE_ENV === 'test') {
+  app.listen(env.PORT, 'localhost', onListening)
+} else {
+  app.listen(env.PORT, onListening)
+}

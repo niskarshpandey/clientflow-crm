@@ -1,6 +1,7 @@
-﻿import { defineConfig } from '@playwright/test'
+import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
+  globalSetup: './playwright.global-setup.ts',
   testDir: './tests',
   fullyParallel: false,
   workers: 1,

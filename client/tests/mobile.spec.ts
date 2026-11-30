@@ -4,8 +4,8 @@ import { randomUUID } from 'node:crypto';
 test('Mobile responsiveness and navigation', async ({ page, request }) => {
   test.setTimeout(120000);
 
-  const api = 'http://localhost:5000/api';
-  const app = 'http://localhost:5173';
+  const api = 'http://localhost:5001/api';
+  const app = 'http://localhost:5174';
   const email = `mobile-${randomUUID()}@example.com`;
   const password = `Test-${randomUUID()}!`;
   const browserErrors: string[] = [];

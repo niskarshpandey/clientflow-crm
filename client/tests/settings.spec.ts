@@ -4,8 +4,8 @@ import { randomUUID } from 'node:crypto'
 test('Settings account and business management', async ({ page, request }) => {
   test.setTimeout(120000)
 
-  const api = 'http://localhost:5000/api'
-  const frontend = 'http://localhost:5173'
+  const api = 'http://localhost:5001/api'
+  const frontend = 'http://localhost:5174'
 
   const email = `settings-browser-${randomUUID()}@example.com`
   const oldPassword = `Aa1!${randomUUID()}`

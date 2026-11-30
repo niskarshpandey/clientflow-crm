@@ -7,8 +7,8 @@ test("Workspace search, notifications and filters", async ({
 }) => {
   test.setTimeout(120000);
 
-  const api = "http://localhost:5000/api";
-  const frontend = "http://localhost:5173";
+  const api = "http://localhost:5001/api";
+  const frontend = "http://localhost:5174";
 
   const email = `workspace-${randomUUID()}@example.com`;
   const password = `Test-${randomUUID()}!`;

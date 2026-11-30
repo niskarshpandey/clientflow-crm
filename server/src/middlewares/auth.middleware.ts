@@ -1,4 +1,5 @@
-﻿import { Request, Response, NextFunction } from 'express'
+import { env } from '../config/env'
+import { Request, Response, NextFunction } from 'express'
 import jwt from 'jsonwebtoken'
 import { prisma } from '../config/prisma'
 
@@ -18,7 +19,7 @@ export async function authenticate(
   }
 
   const token = authorization.slice(7)
-  const secret = process.env.JWT_SECRET
+  const secret = env.JWT_SECRET
 
   if (!secret || secret.length < 32) {
     res.status(500).json({

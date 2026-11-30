@@ -9,7 +9,13 @@
     "build": "npm run db:generate && tsc",
     "start": "node dist/index.js",
     "db:generate": "prisma generate --config ./prisma7.config.ts",
-    "test:api": "node --test --test-concurrency=1 tests/*.test.cjs"
+    "test:api": "node --test --test-concurrency=1 tests/*.test.cjs",
+    "db:test:migrate": "prisma migrate deploy --config ./prisma.test.config.ts",
+    "db:test:status": "prisma migrate status --config ./prisma.test.config.ts",
+    "start:test": "node scripts/start-test.cjs",
+    "test:preflight": "node scripts/test-preflight.cjs",
+    "pretest:api": "npm run test:preflight",
+    "test:auth-limits": "node scripts/test-auth-limits.cjs"
   },
   "keywords": [],
   "author": "",
@@ -42,5 +48,6 @@
     "@prisma/config": {
       "effect": "3.22.5"
     }
-  }
+  },
+  "scripts:start:test": "node scripts/start-test.cjs"
 }

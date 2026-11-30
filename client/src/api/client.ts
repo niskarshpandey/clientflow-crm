@@ -1,7 +1,19 @@
-﻿const API_URL = (
-  import.meta.env.VITE_API_URL ||
-  'http://localhost:5000/api'
+const configuredApiUrl = (
+  import.meta.env.VITE_API_URL || ''
 ).replace(/\/+$/, '')
+
+const isTestEnvironment = import.meta.env.MODE === 'test'
+
+if (
+  isTestEnvironment &&
+  configuredApiUrl !== 'http://localhost:5001/api'
+) {
+  throw new Error('Invalid isolated test API configuration')
+}
+
+const API_URL = isTestEnvironment
+  ? 'http://localhost:5001/api'
+  : configuredApiUrl || 'http://localhost:5000/api'
 
 export class ApiError extends Error {
   readonly status: number

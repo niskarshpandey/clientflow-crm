@@ -72,7 +72,7 @@
 
 ## TODO-002: Production Security
 - Priority: High
-- Status: Pending
+- Status: Partially completed - local security hardening verified; production hardening pending
 - Task: Review session storage, rate limiting, environment configuration, HTTPS and deployment security.
 
 ## TODO-003: Accessibility
@@ -82,7 +82,7 @@
 
 ## TODO-004: Test Data Management
 - Priority: Medium
-- Status: Pending
+- Status: Partially completed - isolated test database implemented; full account cleanup pending
 - Task: Use an isolated test database and implement safe test-account cleanup.
 
 ## TODO-005: Production Deployment
@@ -108,7 +108,7 @@
 
 ## TEST-003: Mobile and Full Regression Verification
 - Priority: High
-- Status: Passed in separate local test runs
+- Status: Passed - complete backend and frontend regression in isolated test environment
 - Frontend Playwright cases: 5/5 passed.
 - Backend API cases: 2/2 passed.
 - Total logged verification checks: 211.
@@ -117,5 +117,50 @@
 - Temporary test accounts remain in the database.
 - Combined regression encountered HTTP 429 due to rate limiting.
 - Subsequent separate test runs passed after server recovery.
-- Dedicated test environment and configurable rate limits are pending.
+- Dedicated test environment and configurable rate limits implemented and verified on Day 17.
 - Production security and deployment verification remain pending.
+
+## Day 17: Security Hardening and Test Environment Isolation
+
+- Status: Local implementation and runtime verification completed.
+- Dedicated development and test PostgreSQL databases.
+- Separate database roles with cross-database access denied.
+- Strict test database configuration validation.
+- Environment configuration validated using Zod.
+- Development API: localhost:5000.
+- Test API: localhost:5001.
+- Development frontend: localhost:5173.
+- Test frontend: localhost:5174.
+- Test backend restricted to loopback access.
+- Backend and frontend automated preflight checks implemented.
+- Centralized JSON error handling implemented.
+- HTTP 400, 404, 413, 415 and 500 responses verified.
+- Internal error details hidden from clients.
+- Independent login and registration rate limiters.
+- Successful login requests excluded from login throttling.
+- Successful registrations included in registration throttling.
+- Global API and password-change rate limits verified.
+- HTTP 429 and Retry-After headers verified.
+- Helmet security headers and CORS configuration verified.
+- Concurrent password changes and JWT revocation verified.
+- Backend regression: 2/2 passed.
+- Frontend regression: 5/5 passed in a single run.
+- Previous combined regression HTTP 429 issue resolved locally.
+- Backend and frontend production builds passed.
+- Frontend ESLint passed.
+- Dependency audits reported zero known vulnerabilities.
+- Newly created authentication edge-case accounts cleaned up.
+- Environment secret files excluded from Git.
+
+### Remaining Production and Test Maintenance Tasks
+
+- Persistent rate-limit storage for multi-instance deployment.
+- Trusted reverse proxy configuration.
+- Production HTTPS and deployment smoke testing.
+- Production database least-privilege configuration.
+- Cleanup of older temporary regression accounts.
+- Automatic account cleanup across all regression tests.
+- Convert remaining manual security checks into reusable tests.
+- Expanded cross-browser and physical-device verification.
+- Accessibility and dialog focus management improvements.
+- Production readiness remains pending.

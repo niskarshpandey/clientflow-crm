@@ -2,7 +2,7 @@ const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const { randomUUID } = require('node:crypto')
 
-const BASE = 'http://localhost:5000/api'
+const BASE = 'http://localhost:5001/api'
 
 async function request(method, path, token, body) {
   const headers = {}
