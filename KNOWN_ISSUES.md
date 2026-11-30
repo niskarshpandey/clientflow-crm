@@ -164,3 +164,29 @@
 - Expanded cross-browser and physical-device verification.
 - Accessibility and dialog focus management improvements.
 - Production readiness remains pending.
+
+
+## Day 19 - Workspace Foundation Update
+
+### Completed
+
+- Workspace creation, listing and detail APIs.
+- Membership-based workspace authorization.
+- Header-based active workspace validation.
+- Automated workspace security regression.
+- Cross-account workspace access protection.
+- Workspace-specific test account cleanup.
+- Backend and frontend regression verification.
+
+### Pending
+
+- Workspace ownership migration for existing CRM entities.
+- Workspace-aware dashboard and global search.
+- Frontend workspace selector and context management.
+- ADMIN, SUB_ADMIN and USER permission enforcement.
+- Membership invitations, removal and revocation tests.
+- Workspace creation quotas and abuse protection.
+- Comprehensive cleanup of legacy automated test accounts.
+
+The workspace foundation does not yet provide full CRM
+tenant isolation. Existing CRM APIs remain user-scoped.

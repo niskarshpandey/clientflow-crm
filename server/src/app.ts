@@ -13,6 +13,7 @@ import projectRouter from './modules/projects/project.routes'
 import taskRouter from './modules/tasks/task.routes'
 import dashboardRouter from './modules/dashboard/dashboard.routes'
 import settingsRouter from './modules/settings/settings.routes'
+import workspaceRouter from './modules/workspaces/workspace.routes'
 
 const app = express()
 
@@ -74,6 +75,7 @@ app.use('/api/projects', projectRouter)
 app.use('/api/tasks', taskRouter)
 app.use('/api/dashboard', dashboardRouter)
 app.use('/api/settings', settingsRouter)
+app.use('/api/workspaces', workspaceRouter)
 
 app.use((_req, res) => {
   res.status(404).json({
