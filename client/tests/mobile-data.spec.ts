@@ -36,8 +36,31 @@ test('Populated mobile tables and forms', async ({ page, request }) => {
   const { data } = await login.json();
   const token = data.token;
 
+    const workspaceResponse = await request.get(
+      `${api}/workspaces`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    )
+
+    expect(workspaceResponse.status()).toBe(200)
+
+    const workspaceItems =
+      (await workspaceResponse.json()).data.items
+
+    expect(workspaceItems).toHaveLength(1)
+    expect(workspaceItems[0].role).toBe('ADMIN')
+
+    const workspaceId = workspaceItems[0].id
+
+    expect(workspaceId).toBeTruthy()
+
+
   const headers = {
     Authorization: `Bearer ${token}`,
+        'X-Workspace-Id': workspaceId,
   };
 
   const createRecord = async (

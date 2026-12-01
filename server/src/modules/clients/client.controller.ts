@@ -43,6 +43,7 @@ export async function createClient(
   try {
     const client = await service.createClient(
       res.locals.userId,
+      res.locals.workspaceId,
       parsed.data
     )
 
@@ -73,6 +74,7 @@ export async function getClients(
   try {
     const result = await service.getClients(
       res.locals.userId,
+      res.locals.workspaceId,
       parsed.data
     )
 
@@ -102,6 +104,7 @@ export async function getClientById(
   try {
     const client = await service.getClientById(
       res.locals.userId,
+      res.locals.workspaceId,
       parsed.data
     )
 
@@ -132,6 +135,7 @@ export async function updateClient(
   try {
     const client = await service.updateClient(
       res.locals.userId,
+      res.locals.workspaceId,
       id.data,
       body.data
     )
@@ -162,6 +166,7 @@ export async function deleteClient(
   try {
     await service.deleteClient(
       res.locals.userId,
+      res.locals.workspaceId,
       parsed.data
     )
 
@@ -190,6 +195,7 @@ export async function convertLead(
   try {
     const client = await service.convertLeadToClient(
       res.locals.userId,
+      res.locals.workspaceId,
       parsed.data.leadId
     )
 

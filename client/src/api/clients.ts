@@ -1,4 +1,4 @@
-﻿import { apiRequest } from './client'
+import { workspaceRequest } from './client'
 
 import type { ApiResponse } from '../types/auth'
 
@@ -10,7 +10,7 @@ import type {
 } from '../types/client'
 
 export const clientsApi = {
-  list(token: string, filters: ClientFilters = {}) {
+  list(workspaceId: string, token: string, filters: ClientFilters = {}) {
     const params = new URLSearchParams()
 
     if (filters.search?.trim()) {
@@ -24,23 +24,26 @@ export const clientsApi = {
     params.set('page', String(filters.page ?? 1))
     params.set('limit', String(filters.limit ?? 10))
 
-    return apiRequest<ClientListResponse>(
+    return workspaceRequest<ClientListResponse>(
+      workspaceId,
       `/clients?${params.toString()}`,
       {},
       token
     )
   },
 
-  get(token: string, id: string) {
-    return apiRequest<ApiResponse<Client>>(
+  get(workspaceId: string, token: string, id: string) {
+    return workspaceRequest<ApiResponse<Client>>(
+      workspaceId,
       `/clients/${encodeURIComponent(id)}`,
       {},
       token
     )
   },
 
-  create(token: string, data: ClientInput) {
-    return apiRequest<ApiResponse<Client>>(
+  create(workspaceId: string, token: string, data: ClientInput) {
+    return workspaceRequest<ApiResponse<Client>>(
+      workspaceId,
       '/clients',
       {
         method: 'POST',
@@ -51,11 +54,12 @@ export const clientsApi = {
   },
 
   update(
-    token: string,
+    workspaceId: string, token: string,
     id: string,
     data: Partial<ClientInput>
   ) {
-    return apiRequest<ApiResponse<Client>>(
+    return workspaceRequest<ApiResponse<Client>>(
+      workspaceId,
       `/clients/${encodeURIComponent(id)}`,
       {
         method: 'PATCH',
@@ -65,11 +69,12 @@ export const clientsApi = {
     )
   },
 
-  remove(token: string, id: string) {
-    return apiRequest<{
+  remove(workspaceId: string, token: string, id: string) {
+    return workspaceRequest<{
       success: boolean
       message: string
     }>(
+      workspaceId,
       `/clients/${encodeURIComponent(id)}`,
       {
         method: 'DELETE'
@@ -78,8 +83,9 @@ export const clientsApi = {
     )
   },
 
-  convertLead(token: string, leadId: string) {
-    return apiRequest<ApiResponse<Client>>(
+  convertLead(workspaceId: string, token: string, leadId: string) {
+    return workspaceRequest<ApiResponse<Client>>(
+      workspaceId,
       '/clients/convert-lead',
       {
         method: 'POST',

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useCallback, useState, useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { AuthContext } from './AuthContext'
 import { authApi } from '../api/auth'
@@ -83,11 +83,11 @@ export function AuthProvider({
     )
   }
 
-  function logout() {
+  const logout = useCallback(() => {
     sessionStorage.removeItem(TOKEN_KEY)
     setToken(null)
     setUser(null)
-  }
+  }, [])
 
   return (
     <AuthContext.Provider

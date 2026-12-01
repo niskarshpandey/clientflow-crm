@@ -1,3 +1,4 @@
+import { useWorkspaceId } from '../../hooks/useWorkspace'
 import { useEffect, useState } from 'react'
 import {
   Plus, Search, RefreshCw, Loader2,
@@ -29,6 +30,7 @@ import type {
 
 export default function Leads() {
   const { token, logout } = useAuth()
+  const workspaceId = useWorkspaceId()
 
   const [leads, setLeads] = useState<Lead[]>([])
   const [search, setSearch] = useState('')
@@ -71,7 +73,7 @@ export default function Leads() {
       setError('')
 
       try {
-        const response = await leadsApi.list(token, {
+        const response = await leadsApi.list(workspaceId, token, {
           search: search.trim() || undefined,
           status: status || undefined,
           priority: priority || undefined,
@@ -106,7 +108,7 @@ export default function Leads() {
       active = false
       window.clearTimeout(timer)
     }
-  }, [token, search, status, priority, page, limit, revision])
+  }, [workspaceId, token, search, status, priority, page, limit, revision])
 
   useEffect(() => {
     if (!success) return
@@ -142,10 +144,10 @@ export default function Leads() {
 
     try {
       if (editingLead) {
-        await leadsApi.update(token, editingLead.id, data)
+        await leadsApi.update(workspaceId, token, editingLead.id, data)
         setSuccess('Lead updated successfully')
       } else {
-        await leadsApi.create(token, data)
+        await leadsApi.create(workspaceId, token, data)
         setSuccess('Lead created successfully')
         setPage(1)
       }
@@ -173,7 +175,7 @@ export default function Leads() {
     setDeleteError('')
 
     try {
-      await leadsApi.remove(token, deleteTarget.id)
+      await leadsApi.remove(workspaceId, token, deleteTarget.id)
 
       setDeleteTarget(null)
       setSuccess('Lead deleted successfully')
@@ -207,7 +209,7 @@ export default function Leads() {
     setConvertError('')
 
     try {
-      await clientsApi.convertLead(token, convertTarget.id)
+      await clientsApi.convertLead(workspaceId, token, convertTarget.id)
 
       setConvertTarget(null)
       setSuccess('Lead converted to client successfully')

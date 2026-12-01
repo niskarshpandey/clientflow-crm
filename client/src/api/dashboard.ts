@@ -1,4 +1,4 @@
-﻿import { apiRequest } from './client'
+import { workspaceRequest } from './client'
 
 import type { ApiResponse } from '../types/auth'
 
@@ -7,8 +7,9 @@ import type {
 } from '../types/dashboard'
 
 export const dashboardApi = {
-  getOverview(token: string) {
-    return apiRequest<ApiResponse<DashboardOverview>>(
+  getOverview(workspaceId: string, token: string) {
+    return workspaceRequest<ApiResponse<DashboardOverview>>(
+      workspaceId,
       '/dashboard/overview',
       {},
       token

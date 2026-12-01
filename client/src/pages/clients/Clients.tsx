@@ -1,3 +1,4 @@
+import { useWorkspaceId } from '../../hooks/useWorkspace'
 import { useEffect, useState } from 'react'
 import {
   Plus,
@@ -43,6 +44,7 @@ const initialFilters: Filters = {
 
 export default function Clients() {
   const { token, logout } = useAuth()
+  const workspaceId = useWorkspaceId()
 
   const [clients, setClients] = useState<Client[]>([])
   const [filters, setFilters] = useState<Filters>(initialFilters)
@@ -79,7 +81,7 @@ export default function Clients() {
       setError('')
 
       try {
-        const response = await clientsApi.list(token, {
+        const response = await clientsApi.list(workspaceId, token, {
           search: filters.search.trim() || undefined,
           status: filters.status || undefined,
           page: filters.page,
@@ -119,7 +121,7 @@ export default function Clients() {
       active = false
       window.clearTimeout(timer)
     }
-  }, [token, filters, revision, logout])
+  }, [workspaceId, token, filters, revision, logout])
 
   useEffect(() => {
     if (!success) return
@@ -171,10 +173,10 @@ export default function Clients() {
 
     try {
       if (editingClient) {
-        await clientsApi.update(token, editingClient.id, data)
+        await clientsApi.update(workspaceId, token, editingClient.id, data)
         setSuccess('Client updated successfully')
       } else {
-        await clientsApi.create(token, data)
+        await clientsApi.create(workspaceId, token, data)
         setSuccess('Client created successfully')
 
         setFilters({ ...initialFilters })
@@ -203,7 +205,7 @@ export default function Clients() {
     setDeleteError('')
 
     try {
-      await clientsApi.remove(token, deleteTarget.id)
+      await clientsApi.remove(workspaceId, token, deleteTarget.id)
 
       setDeleteTarget(null)
       setSuccess('Client deleted successfully')

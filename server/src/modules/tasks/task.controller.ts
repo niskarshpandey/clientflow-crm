@@ -53,6 +53,7 @@ export async function createTaskController(
   try {
     const task = await createTask(
       res.locals.userId,
+      res.locals.workspaceId,
       parsed.data
     )
 
@@ -83,6 +84,7 @@ export async function getTasksController(
   try {
     const result = await getTasks(
       res.locals.userId,
+      res.locals.workspaceId,
       parsed.data
     )
 
@@ -112,6 +114,7 @@ export async function getTaskController(
   try {
     const task = await getTaskById(
       res.locals.userId,
+      res.locals.workspaceId,
       parsed.data
     )
 
@@ -150,6 +153,7 @@ export async function updateTaskController(
   try {
     const task = await updateTask(
       res.locals.userId,
+      res.locals.workspaceId,
       id.data,
       parsed.data
     )
@@ -180,6 +184,7 @@ export async function deleteTaskController(
   try {
     await deleteTask(
       res.locals.userId,
+      res.locals.workspaceId,
       parsed.data
     )
 
@@ -210,6 +215,7 @@ export async function getProjectTaskSummaryController(
   try {
     const summary = await getProjectTaskSummary(
       res.locals.userId,
+      res.locals.workspaceId,
       parsed.data
     )
 

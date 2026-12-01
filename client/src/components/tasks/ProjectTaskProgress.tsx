@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from 'react'
+import { useWorkspaceId } from '../../hooks/useWorkspace'
+import { useEffect, useState } from 'react'
 import { Loader2, RefreshCw } from 'lucide-react'
 
 import { tasksApi } from '../../api/tasks'
@@ -15,6 +16,7 @@ export default function ProjectTaskProgress({
   projectId
 }: Props) {
   const { token, logout } = useAuth()
+  const workspaceId = useWorkspaceId()
 
   const [summary, setSummary] =
     useState<ProjectTaskSummary | null>(null)
@@ -36,7 +38,7 @@ export default function ProjectTaskProgress({
 
       try {
         const response = await tasksApi.getProjectSummary(
-          token,
+          workspaceId, token,
           projectId
         )
 
@@ -67,7 +69,7 @@ export default function ProjectTaskProgress({
       active = false
       window.clearTimeout(timer)
     }
-  }, [token, projectId, revision, logout])
+  }, [workspaceId, token, projectId, revision, logout])
 
   function refresh() {
     setLoading(true)

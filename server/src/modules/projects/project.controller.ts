@@ -45,6 +45,7 @@ export async function createProject(
   try {
     const project = await service.createProject(
       res.locals.userId,
+      res.locals.workspaceId,
       parsed.data
     )
 
@@ -75,6 +76,7 @@ export async function getProjects(
   try {
     const result = await service.getProjects(
       res.locals.userId,
+      res.locals.workspaceId,
       parsed.data
     )
 
@@ -104,6 +106,7 @@ export async function getProjectById(
   try {
     const project = await service.getProjectById(
       res.locals.userId,
+      res.locals.workspaceId,
       parsed.data
     )
 
@@ -141,6 +144,7 @@ export async function updateProject(
   try {
     const project = await service.updateProject(
       res.locals.userId,
+      res.locals.workspaceId,
       id.data,
       parsed.data
     )
@@ -171,6 +175,7 @@ export async function deleteProject(
   try {
     await service.deleteProject(
       res.locals.userId,
+      res.locals.workspaceId,
       parsed.data
     )
 

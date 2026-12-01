@@ -1,3 +1,4 @@
+import { useWorkspaceId } from '../../hooks/useWorkspace'
 import { useEffect, useState } from 'react'
 
 import {
@@ -60,6 +61,7 @@ const selectClass =
 
 export default function Projects() {
   const { token, logout } = useAuth()
+  const workspaceId = useWorkspaceId()
 
   const [projects, setProjects] = useState<Project[]>([])
   const [filters, setFilters] = useState<Filters>(initialFilters)
@@ -88,7 +90,7 @@ export default function Projects() {
       setError('')
 
       try {
-        const response = await projectsApi.list(token, {
+        const response = await projectsApi.list(workspaceId, token, {
           search: filters.search.trim() || undefined,
           status: filters.status || undefined,
           priority: filters.priority || undefined,
@@ -136,7 +138,7 @@ export default function Projects() {
       active = false
       window.clearTimeout(timer)
     }
-  }, [token, filters, revision, logout])
+  }, [workspaceId, token, filters, revision, logout])
 
   useEffect(() => {
     if (!success) return
@@ -193,14 +195,14 @@ export default function Projects() {
     try {
       if (editingProject) {
         await projectsApi.update(
-          token,
+          workspaceId, token,
           editingProject.id,
           data
         )
 
         setSuccess('Project updated successfully')
       } else {
-        await projectsApi.create(token, data)
+        await projectsApi.create(workspaceId, token, data)
 
         setFilters({ ...initialFilters })
         setSuccess('Project created successfully')
@@ -236,7 +238,7 @@ export default function Projects() {
     setDeleteError('')
 
     try {
-      await projectsApi.remove(token, deleteTarget.id)
+      await projectsApi.remove(workspaceId, token, deleteTarget.id)
 
       setDeleteTarget(null)
       setSuccess('Project deleted successfully')

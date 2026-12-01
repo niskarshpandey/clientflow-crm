@@ -4,8 +4,12 @@ const { randomUUID } = require('node:crypto')
 
 const BASE = 'http://localhost:5001/api'
 
-async function request(method, path, token, body) {
+async function request(method, path, token, body, workspaceId) {
   const headers = {}
+
+  if (workspaceId !== undefined) {
+    headers['X-Workspace-Id'] = workspaceId
+  }
 
   if (token) {
     headers.Authorization = `Bearer ${token}`
@@ -78,10 +82,32 @@ async function createUser() {
 
   assert.ok(login.data.data.token)
 
+  const token = login.data.data.token
+
+  const workspaces = await request(
+    'GET',
+    '/workspaces',
+    token
+  )
+
+  expectStatus(workspaces, 200, 'Personal workspace retrieved')
+
+  const items = workspaces.data.data.items
+
+  assert.equal(items.length, 1)
+  assert.equal(items[0].role, 'ADMIN')
+
+  const workspaceId = items[0].id
+
+  assert.ok(workspaceId)
+
   return {
     email,
     password,
-    token: login.data.data.token
+    token,
+    workspaceId,
+    request: (method, path, body) =>
+      request(method, path, token, body, workspaceId)
   }
 }
 
@@ -133,10 +159,7 @@ test('Lead validation and account isolation', async () => {
         ? input
         : { name: 'Valid Test Lead', ...input }
 
-      const result = await request(
-        'POST',
-        '/leads',
-        userA.token,
+      const result = await userA.request('POST', '/leads',
         body
       )
 
@@ -147,10 +170,7 @@ test('Lead validation and account isolation', async () => {
       expectStatus(result, 400, label)
     }
 
-    const created = await request(
-      'POST',
-      '/leads',
-      userA.token,
+    const created = await userA.request('POST', '/leads',
       {
         name: '  Regression Test Lead  ',
         email: '  TEST@EXAMPLE.COM  ',
@@ -196,10 +216,7 @@ test('Lead validation and account isolation', async () => {
 
     for (const query of invalidQueries) {
       expectStatus(
-        await request(
-          'GET',
-          `/leads?${query}`,
-          userA.token
+        await userA.request('GET', `/leads?${query}`
         ),
         400,
         `Invalid query rejected: ${query}`
@@ -207,13 +224,13 @@ test('Lead validation and account isolation', async () => {
     }
 
     expectStatus(
-      await request('PATCH', path, userA.token, {}),
+      await userA.request('PATCH', path, {}),
       400,
       'Empty update rejected'
     )
 
     expectStatus(
-      await request('PATCH', path, userA.token, {
+      await userA.request('PATCH', path, {
         value: -500
       }),
       400,
@@ -221,7 +238,7 @@ test('Lead validation and account isolation', async () => {
     )
 
     expectStatus(
-      await request('PATCH', path, userA.token, {
+      await userA.request('PATCH', path, {
         ownerId: randomUUID()
       }),
       400,
@@ -229,19 +246,19 @@ test('Lead validation and account isolation', async () => {
     )
 
     expectStatus(
-      await request('GET', '/leads/invalid-id', userA.token),
+      await userA.request('GET', '/leads/invalid-id'),
       400,
       'Invalid UUID rejected'
     )
 
     expectStatus(
-      await request('GET', path, userB.token),
+      await userB.request('GET', path),
       404,
       'Cross-user lead read blocked'
     )
 
     expectStatus(
-      await request('PATCH', path, userB.token, {
+      await userB.request('PATCH', path, {
         name: 'Unauthorized Change'
       }),
       404,
@@ -249,15 +266,12 @@ test('Lead validation and account isolation', async () => {
     )
 
     expectStatus(
-      await request('DELETE', path, userB.token),
+      await userB.request('DELETE', path),
       404,
       'Cross-user lead deletion blocked'
     )
 
-    const otherList = await request(
-      'GET',
-      '/leads',
-      userB.token
+    const otherList = await userB.request('GET', '/leads'
     )
 
     expectStatus(otherList, 200, 'Second account list accessible')
@@ -266,10 +280,7 @@ test('Lead validation and account isolation', async () => {
 
     console.log('PASS: Cross-user list isolation')
 
-    const updated = await request(
-      'PATCH',
-      path,
-      userA.token,
+    const updated = await userA.request('PATCH', path,
       {
         status: 'QUALIFIED',
         priority: 'URGENT',
@@ -279,7 +290,7 @@ test('Lead validation and account isolation', async () => {
 
     expectStatus(updated, 200, 'Valid update accepted')
 
-    const saved = await request('GET', path, userA.token)
+    const saved = await userA.request('GET', path)
 
     expectStatus(saved, 200, 'Updated lead retrieved')
 
@@ -289,10 +300,7 @@ test('Lead validation and account isolation', async () => {
 
     console.log('PASS: Updated values persisted')
 
-    const filtered = await request(
-      'GET',
-      '/leads?status=QUALIFIED&priority=URGENT',
-      userA.token
+    const filtered = await userA.request('GET', '/leads?status=QUALIFIED&priority=URGENT'
     )
 
     expectStatus(filtered, 200, 'Combined filters accepted')
@@ -304,10 +312,7 @@ test('Lead validation and account isolation', async () => {
 
   } finally {
     for (const id of cleanup.reverse()) {
-      const result = await request(
-        'DELETE',
-        `/leads/${id}`,
-        userA.token
+      const result = await userA.request('DELETE', `/leads/${id}`
       )
 
       console.log(`CLEANUP: ${id} - HTTP ${result.status}`)

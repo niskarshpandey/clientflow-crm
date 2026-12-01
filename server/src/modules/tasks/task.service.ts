@@ -55,12 +55,13 @@ function handleDatabaseError(error: unknown): never {
 async function verifyProject(
   tx: Prisma.TransactionClient,
   ownerId: string,
+  workspaceId: string,
   projectId: string
 ) {
   const project = await tx.project.findFirst({
     where: {
       id: projectId,
-      ownerId
+      ownerId, workspaceId
     },
     select: {
       id: true
@@ -88,11 +89,12 @@ function validateDates(
 
 export async function createTask(
   ownerId: string,
+  workspaceId: string,
   data: CreateTaskInput
 ) {
   try {
     return await prisma.$transaction(async tx => {
-      await verifyProject(tx, ownerId, data.projectId)
+      await verifyProject(tx, ownerId, workspaceId, data.projectId)
 
       const startDate = data.startDate
         ? new Date(data.startDate)
@@ -107,7 +109,7 @@ export async function createTask(
       return tx.task.create({
         data: {
           ...data,
-          ownerId,
+          ownerId, workspaceId,
           startDate,
           dueDate,
           completedAt: data.status === 'COMPLETED'
@@ -126,6 +128,7 @@ export async function createTask(
 
 export async function getTasks(
   ownerId: string,
+  workspaceId: string,
   query: TaskQuery
 ) {
   const {
@@ -138,7 +141,7 @@ export async function getTasks(
   } = query
 
   const where: Prisma.TaskWhereInput = {
-    ownerId
+    ownerId, workspaceId
   }
 
   if (status) where.status = status
@@ -201,12 +204,13 @@ export async function getTasks(
 
 export async function getTaskById(
   ownerId: string,
+  workspaceId: string,
   id: string
 ) {
   const task = await prisma.task.findFirst({
     where: {
       id,
-      ownerId
+      ownerId, workspaceId
     },
     include: taskInclude
   })
@@ -220,6 +224,7 @@ export async function getTaskById(
 
 export async function updateTask(
   ownerId: string,
+  workspaceId: string,
   id: string,
   data: UpdateTaskInput
 ) {
@@ -228,7 +233,7 @@ export async function updateTask(
       const existing = await tx.task.findFirst({
         where: {
           id,
-          ownerId
+          ownerId, workspaceId
         }
       })
 
@@ -237,7 +242,7 @@ export async function updateTask(
       }
 
       if (data.projectId !== undefined) {
-        await verifyProject(tx, ownerId, data.projectId)
+        await verifyProject(tx, ownerId, workspaceId, data.projectId)
       }
 
       const startDate = data.startDate === undefined
@@ -263,7 +268,7 @@ export async function updateTask(
       return tx.task.update({
         where: {
           id,
-          ownerId
+          ownerId, workspaceId
         },
         data: {
           ...data,
@@ -283,13 +288,14 @@ export async function updateTask(
 
 export async function deleteTask(
   ownerId: string,
+  workspaceId: string,
   id: string
 ) {
   try {
     const result = await prisma.task.deleteMany({
       where: {
         id,
-        ownerId
+        ownerId, workspaceId
       }
     })
 
@@ -303,15 +309,16 @@ export async function deleteTask(
 
 export async function getProjectTaskSummary(
   ownerId: string,
+  workspaceId: string,
   projectId: string
 ) {
   return prisma.$transaction(async tx => {
-    await verifyProject(tx, ownerId, projectId)
+    await verifyProject(tx, ownerId, workspaceId, projectId)
 
     const groups = await tx.task.groupBy({
       by: ['status'],
       where: {
-        ownerId,
+        ownerId, workspaceId,
         projectId
       },
       _count: {

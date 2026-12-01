@@ -4,8 +4,12 @@ const { randomUUID } = require('node:crypto')
 
 const BASE = 'http://localhost:5001/api'
 
-async function request(method, path, token, body) {
+async function request(method, path, token, body, workspaceId) {
   const headers = {}
+
+  if (workspaceId !== undefined) {
+    headers['X-Workspace-Id'] = workspaceId
+  }
 
   if (token) {
     headers.Authorization = `Bearer ${token}`
@@ -75,6 +79,22 @@ test('Concurrent password changes and token revocation', async () => {
   const token = login.data.data.token
 
   assert.ok(token)
+
+  const workspaces = await request(
+    'GET',
+    '/workspaces',
+    token
+  )
+
+  check(workspaces, 200, 'Personal workspace retrieved')
+
+  const items = workspaces.data.data.items
+
+  assert.equal(items.length, 1)
+
+  const workspaceId = items[0].id
+
+  assert.ok(workspaceId)
 
   check(
     await request('GET', '/auth/me', token),
@@ -153,7 +173,7 @@ test('Concurrent password changes and token revocation', async () => {
 
   for (const path of protectedRoutes) {
     check(
-      await request('GET', path, token),
+      await request('GET', path, token, undefined, workspaceId),
       401,
       `Old token rejected: ${path}`
     )
@@ -216,7 +236,13 @@ test('Concurrent password changes and token revocation', async () => {
   )
 
   check(
-    await request('GET', '/dashboard/overview', newToken),
+    await request(
+      'GET',
+      '/dashboard/overview',
+      newToken,
+      undefined,
+      workspaceId
+    ),
     200,
     'Dashboard accessible after password change'
   )

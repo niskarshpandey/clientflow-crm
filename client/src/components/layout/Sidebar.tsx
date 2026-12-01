@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
+import WorkspaceSwitcher from './WorkspaceSwitcher'
 
 const navigation = [
   { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
@@ -59,6 +60,8 @@ export default function Sidebar({
           </button>
         )}
       </div>
+
+      <WorkspaceSwitcher />
 
       <nav
         aria-label="Main navigation"

@@ -1,3 +1,4 @@
+import { useWorkspaceId } from '../../hooks/useWorkspace'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -24,6 +25,7 @@ type SearchResult = {
 
 export default function GlobalSearch() {
   const { token, logout } = useAuth()
+  const workspaceId = useWorkspaceId()
   const navigate = useNavigate()
 
   const [open, setOpen] = useState(false)
@@ -77,10 +79,10 @@ export default function GlobalSearch() {
 
         const [leads, clients, projects, tasks] =
           await Promise.all([
-            leadsApi.list(token, filters),
-            clientsApi.list(token, filters),
-            projectsApi.list(token, filters),
-            tasksApi.list(token, filters)
+            leadsApi.list(workspaceId, token, filters),
+            clientsApi.list(workspaceId, token, filters),
+            projectsApi.list(workspaceId, token, filters),
+            tasksApi.list(workspaceId, token, filters)
           ])
 
         if (!active) return
@@ -136,7 +138,7 @@ export default function GlobalSearch() {
       active = false
       window.clearTimeout(timer)
     }
-  }, [open, query, token, logout])
+  }, [workspaceId, open, query, token, logout])
 
   return (
     <>

@@ -21,24 +21,26 @@ export class ClientError extends Error {
 
 export async function createClient(
   ownerId: string,
+  workspaceId: string,
   data: CreateClientInput
 ) {
   return prisma.client.create({
     data: {
       ...data,
-      ownerId
+      ownerId, workspaceId
     }
   })
 }
 
 export async function getClients(
   ownerId: string,
+  workspaceId: string,
   query: ClientQueryInput
 ) {
   const { search, status, page, limit } = query
 
   const where: Prisma.ClientWhereInput = {
-    ownerId
+    ownerId, workspaceId
   }
 
   if (status) {
@@ -82,10 +84,11 @@ export async function getClients(
 
 export async function getClientById(
   ownerId: string,
+  workspaceId: string,
   id: string
 ) {
   const client = await prisma.client.findFirst({
-    where: { id, ownerId }
+    where: { id, ownerId, workspaceId }
   })
 
   if (!client) {
@@ -97,12 +100,13 @@ export async function getClientById(
 
 export async function updateClient(
   ownerId: string,
+  workspaceId: string,
   id: string,
   data: UpdateClientInput
 ) {
   try {
     return await prisma.client.update({
-      where: { id, ownerId },
+      where: { id, ownerId, workspaceId },
       data
     })
   } catch (error) {
@@ -121,13 +125,14 @@ export async function updateClient(
 
 export async function deleteClient(
   ownerId: string,
+  workspaceId: string,
   id: string
 ) {
   try {
     const result = await prisma.client.deleteMany({
       where: {
         id,
-        ownerId
+        ownerId, workspaceId
       }
     })
 
@@ -153,6 +158,7 @@ export async function deleteClient(
 
 export async function convertLeadToClient(
   ownerId: string,
+  workspaceId: string,
   leadId: string
 ) {
   try {
@@ -160,7 +166,7 @@ export async function convertLeadToClient(
       const lead = await tx.lead.findFirst({
         where: {
           id: leadId,
-          ownerId
+          ownerId, workspaceId
         }
       })
 
@@ -176,7 +182,7 @@ export async function convertLeadToClient(
       }
 
       const existingClient = await tx.client.findUnique({
-        where: { leadId }
+        where: { leadId, ownerId, workspaceId }
       })
 
       if (existingClient) {
@@ -205,7 +211,8 @@ export async function convertLeadToClient(
       return tx.client.create({
         data: {
           ...validated.data,
-          ownerId,
+          ownerId, workspaceId,
+          leadWorkspaceId: workspaceId,
           leadId
         }
       })

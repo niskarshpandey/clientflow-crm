@@ -11,9 +11,12 @@ import {
   convertLead
 } from './client.controller'
 
+import { requireActiveWorkspace } from '../../middlewares/workspace.middleware'
+
 const router = Router()
 
 router.use(authenticate)
+router.use(requireActiveWorkspace)
 
 router.post('/', createClient)
 router.get('/', getClients)

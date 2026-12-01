@@ -1,4 +1,4 @@
-﻿import { apiRequest } from './client'
+import { workspaceRequest } from './client'
 
 import type { ApiResponse } from '../types/auth'
 
@@ -12,7 +12,7 @@ import type {
 
 export const tasksApi = {
   list(
-    token: string,
+    workspaceId: string, token: string,
     filters: TaskFilters = {}
   ) {
     const params = new URLSearchParams()
@@ -37,7 +37,8 @@ export const tasksApi = {
 
     params.set('limit', String(filters.limit ?? 10))
 
-    return apiRequest<TaskListResponse>(
+    return workspaceRequest<TaskListResponse>(
+      workspaceId,
       `/tasks?${params.toString()}`,
       {},
       token
@@ -45,10 +46,11 @@ export const tasksApi = {
   },
 
   get(
-    token: string,
+    workspaceId: string, token: string,
     id: string
   ) {
-    return apiRequest<ApiResponse<Task>>(
+    return workspaceRequest<ApiResponse<Task>>(
+      workspaceId,
       `/tasks/${encodeURIComponent(id)}`,
       {},
       token
@@ -56,10 +58,11 @@ export const tasksApi = {
   },
 
   create(
-    token: string,
+    workspaceId: string, token: string,
     data: TaskInput
   ) {
-    return apiRequest<ApiResponse<Task>>(
+    return workspaceRequest<ApiResponse<Task>>(
+      workspaceId,
       '/tasks',
       {
         method: 'POST',
@@ -70,11 +73,12 @@ export const tasksApi = {
   },
 
   update(
-    token: string,
+    workspaceId: string, token: string,
     id: string,
     data: Partial<TaskInput>
   ) {
-    return apiRequest<ApiResponse<Task>>(
+    return workspaceRequest<ApiResponse<Task>>(
+      workspaceId,
       `/tasks/${encodeURIComponent(id)}`,
       {
         method: 'PATCH',
@@ -85,13 +89,14 @@ export const tasksApi = {
   },
 
   remove(
-    token: string,
+    workspaceId: string, token: string,
     id: string
   ) {
-    return apiRequest<{
+    return workspaceRequest<{
       success: boolean
       message: string
     }>(
+      workspaceId,
       `/tasks/${encodeURIComponent(id)}`,
       {
         method: 'DELETE'
@@ -101,10 +106,11 @@ export const tasksApi = {
   },
 
   getProjectSummary(
-    token: string,
+    workspaceId: string, token: string,
     projectId: string
   ) {
-    return apiRequest<ApiResponse<ProjectTaskSummary>>(
+    return workspaceRequest<ApiResponse<ProjectTaskSummary>>(
+      workspaceId,
       `/tasks/project/${encodeURIComponent(projectId)}/summary`,
       {},
       token

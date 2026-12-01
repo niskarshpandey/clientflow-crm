@@ -1,3 +1,4 @@
+import { useWorkspaceId } from '../../hooks/useWorkspace'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { X, Loader2 } from 'lucide-react'
@@ -40,6 +41,7 @@ export default function TaskForm({
   onClose,
   onSave
 }: Props) {
+  const workspaceId = useWorkspaceId()
   const [title, setTitle] = useState(task?.title ?? '')
   const [description, setDescription] = useState(task?.description ?? '')
   const [projectId, setProjectId] = useState(task?.projectId ?? '')
@@ -90,7 +92,7 @@ export default function TaskForm({
       setProjectError('')
 
       try {
-        const response = await projectsApi.list(token, {
+        const response = await projectsApi.list(workspaceId, token, {
           search: projectSearch.trim() || undefined,
           page: 1,
           limit: 100
@@ -117,7 +119,7 @@ export default function TaskForm({
       active = false
       window.clearTimeout(timer)
     }
-  }, [token, projectSearch])
+  }, [workspaceId, token, projectSearch])
 
   function selectProject(id: string) {
     setProjectId(id)

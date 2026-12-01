@@ -1,4 +1,4 @@
-﻿import { apiRequest } from './client'
+import { workspaceRequest } from './client'
 
 import type { ApiResponse } from '../types/auth'
 
@@ -11,7 +11,7 @@ import type {
 
 export const projectsApi = {
   list(
-    token: string,
+    workspaceId: string, token: string,
     filters: ProjectFilters = {}
   ) {
     const params = new URLSearchParams()
@@ -35,23 +35,26 @@ export const projectsApi = {
     params.set('page', String(filters.page ?? 1))
     params.set('limit', String(filters.limit ?? 10))
 
-    return apiRequest<ProjectListResponse>(
+    return workspaceRequest<ProjectListResponse>(
+      workspaceId,
       `/projects?${params.toString()}`,
       {},
       token
     )
   },
 
-  get(token: string, id: string) {
-    return apiRequest<ApiResponse<Project>>(
+  get(workspaceId: string, token: string, id: string) {
+    return workspaceRequest<ApiResponse<Project>>(
+      workspaceId,
       `/projects/${encodeURIComponent(id)}`,
       {},
       token
     )
   },
 
-  create(token: string, data: ProjectInput) {
-    return apiRequest<ApiResponse<Project>>(
+  create(workspaceId: string, token: string, data: ProjectInput) {
+    return workspaceRequest<ApiResponse<Project>>(
+      workspaceId,
       '/projects',
       {
         method: 'POST',
@@ -62,11 +65,12 @@ export const projectsApi = {
   },
 
   update(
-    token: string,
+    workspaceId: string, token: string,
     id: string,
     data: Partial<ProjectInput>
   ) {
-    return apiRequest<ApiResponse<Project>>(
+    return workspaceRequest<ApiResponse<Project>>(
+      workspaceId,
       `/projects/${encodeURIComponent(id)}`,
       {
         method: 'PATCH',
@@ -76,11 +80,12 @@ export const projectsApi = {
     )
   },
 
-  remove(token: string, id: string) {
-    return apiRequest<{
+  remove(workspaceId: string, token: string, id: string) {
+    return workspaceRequest<{
       success: boolean
       message: string
     }>(
+      workspaceId,
       `/projects/${encodeURIComponent(id)}`,
       {
         method: 'DELETE'

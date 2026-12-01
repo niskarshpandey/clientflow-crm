@@ -1,3 +1,4 @@
+import { useWorkspaceId } from '../../hooks/useWorkspace'
 
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -19,6 +20,7 @@ import type { DashboardOverview } from '../../types/dashboard'
 
 export default function Notifications() {
   const { token, logout } = useAuth()
+  const workspaceId = useWorkspaceId()
   const navigate = useNavigate()
 
   const [open, setOpen] = useState(false)
@@ -43,7 +45,7 @@ export default function Notifications() {
 
     let active = true
 
-    dashboardApi.getOverview(token)
+    dashboardApi.getOverview(workspaceId, token)
       .then(response => {
         if (active) setData(response.data)
       })
@@ -64,7 +66,7 @@ export default function Notifications() {
     return () => {
       active = false
     }
-  }, [token, revision, logout])
+  }, [workspaceId, token, revision, logout])
 
   useEffect(() => {
     if (!open) return

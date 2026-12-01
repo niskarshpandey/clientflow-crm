@@ -1,3 +1,4 @@
+import { useWorkspaceId } from '../../hooks/useWorkspace'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { X, Loader2, Search } from 'lucide-react'
@@ -38,6 +39,7 @@ export default function ProjectForm({
   onClose,
   onSave
 }: Props) {
+  const workspaceId = useWorkspaceId()
   const [name, setName] = useState(project?.name ?? '')
   const [description, setDescription] = useState(
     project?.description ?? ''
@@ -86,7 +88,7 @@ export default function ProjectForm({
       setClientError('')
 
       try {
-        const response = await clientsApi.list(token, {
+        const response = await clientsApi.list(workspaceId, token, {
           search: clientSearch.trim() || undefined,
           page: 1,
           limit: 100
@@ -113,7 +115,7 @@ export default function ProjectForm({
       active = false
       window.clearTimeout(timer)
     }
-  }, [token, clientSearch])
+  }, [workspaceId, token, clientSearch])
 
   function selectClient(id: string) {
     setClientId(id)

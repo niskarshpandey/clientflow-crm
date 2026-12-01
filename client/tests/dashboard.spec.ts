@@ -14,6 +14,7 @@ test('ClientFlow Dashboard automated verification', async ({ page, request }) =>
   const browserErrors: string[] = []
 
   let token = ''
+  let workspaceId = ''
 
   page.on('pageerror', error => {
     browserErrors.push(error.message)
@@ -26,7 +27,8 @@ test('ClientFlow Dashboard automated verification', async ({ page, request }) =>
   async function createRecord(path: string, data: object) {
     const response = await request.post(`${api}/${path}`, {
       headers: {
-        Authorization: `Bearer ${token}`
+        Authorization: `Bearer ${token}`,
+        'X-Workspace-Id': workspaceId,
       },
       data
     })
@@ -79,6 +81,28 @@ test('ClientFlow Dashboard automated verification', async ({ page, request }) =>
     expect(login.ok()).toBeTruthy()
 
     token = (await login.json()).data.token
+
+    const workspaceResponse = await request.get(
+      `${api}/workspaces`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    )
+
+    expect(workspaceResponse.status()).toBe(200)
+
+    const workspaceItems =
+      (await workspaceResponse.json()).data.items
+
+    expect(workspaceItems).toHaveLength(1)
+    expect(workspaceItems[0].role).toBe('ADMIN')
+
+    workspaceId = workspaceItems[0].id
+
+    expect(workspaceId).toBeTruthy()
+
 
     expect(token).toBeTruthy()
 
@@ -408,7 +432,8 @@ test('ClientFlow Dashboard automated verification', async ({ page, request }) =>
           `${api}/${record.path}/${record.id}`,
           {
             headers: {
-              Authorization: `Bearer ${token}`
+              Authorization: `Bearer ${token}`,
+        'X-Workspace-Id': workspaceId,
             }
           }
         )

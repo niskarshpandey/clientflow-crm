@@ -58,12 +58,13 @@ function handleDatabaseError(error: unknown): never {
 async function verifyClient(
   tx: Prisma.TransactionClient,
   ownerId: string,
+  workspaceId: string,
   clientId: string
 ) {
   const client = await tx.client.findFirst({
     where: {
       id: clientId,
-      ownerId
+      ownerId, workspaceId
     },
     select: {
       id: true
@@ -93,11 +94,12 @@ function validateDates(
 
 export async function createProject(
   ownerId: string,
+  workspaceId: string,
   data: CreateProjectInput
 ) {
   try {
     return await prisma.$transaction(async tx => {
-      await verifyClient(tx, ownerId, data.clientId)
+      await verifyClient(tx, ownerId, workspaceId, data.clientId)
 
       const startDate = data.startDate
         ? new Date(data.startDate)
@@ -112,7 +114,7 @@ export async function createProject(
       return tx.project.create({
         data: {
           ...data,
-          ownerId,
+          ownerId, workspaceId,
           startDate,
           dueDate,
           completedAt: data.status === 'COMPLETED'
@@ -131,6 +133,7 @@ export async function createProject(
 
 export async function getProjects(
   ownerId: string,
+  workspaceId: string,
   query: ProjectQueryInput
 ) {
   const {
@@ -143,7 +146,7 @@ export async function getProjects(
   } = query
 
   const where: Prisma.ProjectWhereInput = {
-    ownerId
+    ownerId, workspaceId
   }
 
   if (status) where.status = status
@@ -211,12 +214,13 @@ export async function getProjects(
 
 export async function getProjectById(
   ownerId: string,
+  workspaceId: string,
   id: string
 ) {
   const project = await prisma.project.findFirst({
     where: {
       id,
-      ownerId
+      ownerId, workspaceId
     },
     include: projectInclude
   })
@@ -230,6 +234,7 @@ export async function getProjectById(
 
 export async function updateProject(
   ownerId: string,
+  workspaceId: string,
   id: string,
   data: UpdateProjectInput
 ) {
@@ -238,7 +243,7 @@ export async function updateProject(
       const existing = await tx.project.findFirst({
         where: {
           id,
-          ownerId
+          ownerId, workspaceId
         }
       })
 
@@ -247,7 +252,7 @@ export async function updateProject(
       }
 
       if (data.clientId !== undefined) {
-        await verifyClient(tx, ownerId, data.clientId)
+        await verifyClient(tx, ownerId, workspaceId, data.clientId)
       }
 
       const startDate = data.startDate === undefined
@@ -273,7 +278,7 @@ export async function updateProject(
       return tx.project.update({
         where: {
           id,
-          ownerId
+          ownerId, workspaceId
         },
         data: {
           ...data,
@@ -293,13 +298,14 @@ export async function updateProject(
 
 export async function deleteProject(
   ownerId: string,
+  workspaceId: string,
   id: string
 ) {
   try {
     const result = await prisma.project.deleteMany({
       where: {
         id,
-        ownerId
+        ownerId, workspaceId
       }
     })
 

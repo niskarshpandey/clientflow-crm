@@ -5,9 +5,22 @@ import { Outlet, useNavigate } from 'react-router-dom'
 import { LogOut, Menu } from 'lucide-react'
 import Sidebar from './Sidebar'
 import { useAuth } from '../../hooks/useAuth'
+import { useWorkspace } from '../../hooks/useWorkspace'
 
 export default function DashboardLayout() {
   const { user, logout } = useAuth()
+
+  const {
+    activeWorkspace,
+    isLoading,
+    isSwitching,
+    error,
+    refreshWorkspaces,
+  } = useWorkspace()
+
+  const workspaceReady = Boolean(
+    activeWorkspace && !isLoading && !isSwitching
+  )
   const navigate = useNavigate()
 
   const [menuOpen, setMenuOpen] = useState(false)
@@ -125,8 +138,12 @@ export default function DashboardLayout() {
           </div>
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-4">
-            <GlobalSearch />
-            <Notifications />
+            {workspaceReady && activeWorkspace && (
+              <>
+                <GlobalSearch key={activeWorkspace.id} />
+                <Notifications key={activeWorkspace.id} />
+              </>
+            )}
 
             <div className="hidden h-8 w-px bg-slate-200 sm:block" />
 
@@ -160,7 +177,36 @@ export default function DashboardLayout() {
         </header>
 
         <main className="min-w-0 p-3 sm:p-6 lg:p-8">
-          <Outlet />
+          {workspaceReady && activeWorkspace ? (
+            <Outlet key={activeWorkspace.id} />
+          ) : (
+            <section
+              aria-busy={isLoading || isSwitching}
+              className="rounded-xl border border-slate-200 bg-white p-8 text-center"
+            >
+              {isLoading || isSwitching ? (
+                <p role="status" className="text-sm text-slate-500">
+                  {isSwitching
+                    ? 'Switching workspace...'
+                    : 'Loading workspace...'}
+                </p>
+              ) : (
+                <>
+                  <p role="alert" className="text-sm text-red-600">
+                    {error || 'No active workspace available.'}
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={refreshWorkspaces}
+                    className="mt-4 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white"
+                  >
+                    Try again
+                  </button>
+                </>
+              )}
+            </section>
+          )}
         </main>
       </div>
     </div>

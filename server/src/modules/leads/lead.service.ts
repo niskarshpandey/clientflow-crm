@@ -18,24 +18,26 @@ export class LeadError extends Error {
 
 export async function createLead(
   ownerId: string,
+  workspaceId: string,
   data: CreateLeadInput
 ) {
   return prisma.lead.create({
     data: {
       ...data,
-      ownerId
+      ownerId, workspaceId
     }
   })
 }
 
 export async function getLeads(
   ownerId: string,
+  workspaceId: string,
   query: LeadQueryInput
 ) {
   const { search, status, priority, page, limit } = query
 
   const where: Prisma.LeadWhereInput = {
-    ownerId
+    ownerId, workspaceId
   }
 
   if (status) {
@@ -82,12 +84,13 @@ export async function getLeads(
 
 export async function getLeadById(
   ownerId: string,
+  workspaceId: string,
   id: string
 ) {
   const lead = await prisma.lead.findFirst({
     where: {
       id,
-      ownerId
+      ownerId, workspaceId
     }
   })
 
@@ -100,6 +103,7 @@ export async function getLeadById(
 
 export async function updateLead(
   ownerId: string,
+  workspaceId: string,
   id: string,
   data: UpdateLeadInput
 ) {
@@ -107,7 +111,7 @@ export async function updateLead(
     return await prisma.lead.update({
       where: {
         id,
-        ownerId
+        ownerId, workspaceId
       },
       data
     })
@@ -127,12 +131,13 @@ export async function updateLead(
 
 export async function deleteLead(
   ownerId: string,
+  workspaceId: string,
   id: string
 ) {
   const result = await prisma.lead.deleteMany({
     where: {
       id,
-      ownerId
+      ownerId, workspaceId
     }
   })
 

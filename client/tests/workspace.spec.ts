@@ -17,6 +17,7 @@ test("Workspace search, notifications and filters", async ({
   const browserErrors: string[] = [];
 
   let token = "";
+  let workspaceId = ''
 
   page.on("pageerror", (error) => {
     browserErrors.push(error.message);
@@ -30,6 +31,7 @@ test("Workspace search, notifications and filters", async ({
     const response = await request.post(`${api}/${path}`, {
       headers: {
         Authorization: `Bearer ${token}`,
+        'X-Workspace-Id': workspaceId,
       },
       data,
     });
@@ -64,6 +66,28 @@ test("Workspace search, notifications and filters", async ({
     expect(login.status()).toBe(200);
 
     token = (await login.json()).data.token;
+
+    const workspaceResponse = await request.get(
+      `${api}/workspaces`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    )
+
+    expect(workspaceResponse.status()).toBe(200)
+
+    const workspaceItems =
+      (await workspaceResponse.json()).data.items
+
+    expect(workspaceItems).toHaveLength(1)
+    expect(workspaceItems[0].role).toBe('ADMIN')
+
+    workspaceId = workspaceItems[0].id
+
+    expect(workspaceId).toBeTruthy()
+
 
     expect(token).toBeTruthy();
 
@@ -411,6 +435,7 @@ test("Workspace search, notifications and filters", async ({
           {
             headers: {
               Authorization: `Bearer ${token}`,
+        'X-Workspace-Id': workspaceId,
             },
           },
         );

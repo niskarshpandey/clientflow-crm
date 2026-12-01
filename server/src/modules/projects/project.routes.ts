@@ -10,9 +10,12 @@ import {
   deleteProject
 } from './project.controller'
 
+import { requireActiveWorkspace } from '../../middlewares/workspace.middleware'
+
 const router = Router()
 
 router.use(authenticate)
+router.use(requireActiveWorkspace)
 
 router.post('/', createProject)
 

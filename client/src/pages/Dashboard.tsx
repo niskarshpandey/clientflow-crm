@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from 'react'
+import { useWorkspaceId } from '../hooks/useWorkspace'
+import { useEffect, useState } from 'react'
 
 import {
   RefreshCw,
@@ -26,6 +27,7 @@ import type {
 
 export default function Dashboard() {
   const { token, logout } = useAuth()
+  const workspaceId = useWorkspaceId()
 
   const [data, setData] =
     useState<DashboardOverview | null>(null)
@@ -48,7 +50,7 @@ export default function Dashboard() {
       setError('')
 
       try {
-        const response = await dashboardApi.getOverview(token)
+        const response = await dashboardApi.getOverview(workspaceId, token)
 
         if (!active) return
 
@@ -79,7 +81,7 @@ export default function Dashboard() {
       active = false
       window.clearTimeout(timer)
     }
-  }, [token, revision, logout])
+  }, [workspaceId, token, revision, logout])
 
   function refreshDashboard() {
     setLoading(true)

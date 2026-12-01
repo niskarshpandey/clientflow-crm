@@ -1,3 +1,4 @@
+import { useWorkspaceId } from '../../hooks/useWorkspace'
 import SearchableSelect from '../../components/common/SearchableSelect'
 import { useEffect, useState } from 'react'
 import {
@@ -67,6 +68,7 @@ const inputClass =
 
 export default function Tasks() {
   const { token, logout } = useAuth()
+  const workspaceId = useWorkspaceId()
 
   const [tasks, setTasks] = useState<Task[]>([])
   const [projects, setProjects] = useState<Project[]>([])
@@ -102,7 +104,7 @@ export default function Tasks() {
       setProjectError('')
 
       try {
-        const response = await projectsApi.list(token, {
+        const response = await projectsApi.list(workspaceId, token, {
           search: projectSearch.trim() || undefined,
           page: 1,
           limit: 100
@@ -129,7 +131,7 @@ export default function Tasks() {
       active = false
       window.clearTimeout(timer)
     }
-  }, [token, projectSearch, revision, logout])
+  }, [workspaceId, token, projectSearch, revision, logout])
 
   useEffect(() => {
     if (!token) return
@@ -143,7 +145,7 @@ export default function Tasks() {
       setError('')
 
       try {
-        const response = await tasksApi.list(token, {
+        const response = await tasksApi.list(workspaceId, token, {
           search: filters.search.trim() || undefined,
           status: filters.status || undefined,
           priority: filters.priority || undefined,
@@ -195,7 +197,7 @@ export default function Tasks() {
       active = false
       window.clearTimeout(timer)
     }
-  }, [token, filters, revision, logout])
+  }, [workspaceId, token, filters, revision, logout])
 
   useEffect(() => {
     if (!success) return
@@ -259,10 +261,10 @@ export default function Tasks() {
 
     try {
       if (editingTask) {
-        await tasksApi.update(token, editingTask.id, data)
+        await tasksApi.update(workspaceId, token, editingTask.id, data)
         setSuccess('Task updated successfully')
       } else {
-        await tasksApi.create(token, data)
+        await tasksApi.create(workspaceId, token, data)
         setSuccess('Task created successfully')
         setFilters({ ...initialFilters })
         setSelectedProject(null)
@@ -292,7 +294,7 @@ export default function Tasks() {
     setDeleteError('')
 
     try {
-      await tasksApi.remove(token, deleteTarget.id)
+      await tasksApi.remove(workspaceId, token, deleteTarget.id)
 
       setDeleteTarget(null)
       setSuccess('Task deleted successfully')

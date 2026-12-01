@@ -8,9 +8,12 @@ import {
   getDashboardOverviewController
 } from './dashboard.controller'
 
+import { requireActiveWorkspace } from '../../middlewares/workspace.middleware'
+
 const router = Router()
 
 router.use(authenticate)
+router.use(requireActiveWorkspace)
 
 router.get(
   '/overview',

@@ -41,6 +41,7 @@ export async function create(req: Request, res: Response) {
   try {
     const lead = await leadService.createLead(
       res.locals.userId,
+      res.locals.workspaceId,
       parsed.data
     )
 
@@ -69,6 +70,7 @@ export async function list(req: Request, res: Response) {
   try {
     const result = await leadService.getLeads(
       res.locals.userId,
+      res.locals.workspaceId,
       parsed.data
     )
 
@@ -96,6 +98,7 @@ export async function getOne(req: Request, res: Response) {
   try {
     const lead = await leadService.getLeadById(
       res.locals.userId,
+      res.locals.workspaceId,
       parsed.data
     )
 
@@ -123,6 +126,7 @@ export async function update(req: Request, res: Response) {
   try {
     const lead = await leadService.updateLead(
       res.locals.userId,
+      res.locals.workspaceId,
       id.data,
       body.data
     )
@@ -151,6 +155,7 @@ export async function remove(req: Request, res: Response) {
   try {
     await leadService.deleteLead(
       res.locals.userId,
+      res.locals.workspaceId,
       parsed.data
     )
 

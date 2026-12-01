@@ -21,7 +21,7 @@ export async function getDashboardOverviewController(
       })
     }
 
-    const overview = await getDashboardOverview(ownerId)
+    const overview = await getDashboardOverview(ownerId, res.locals.workspaceId)
 
     return res.status(200).json({
       success: true,

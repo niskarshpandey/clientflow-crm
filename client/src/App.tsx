@@ -16,6 +16,7 @@ import Login from './pages/auth/Login'
 import Register from './pages/auth/Register'
 import ProtectedRoute from './components/auth/ProtectedRoute'
 import { AuthProvider } from './context/AuthProvider'
+import { WorkspaceProvider } from './context/WorkspaceProvider'
 
 
 
@@ -28,7 +29,11 @@ function App() {
           <Route path="/register" element={<Register />} />
 
           <Route element={<ProtectedRoute />}>
-            <Route element={<DashboardLayout />}>
+            <Route element={
+              <WorkspaceProvider>
+                <DashboardLayout />
+              </WorkspaceProvider>
+            }>
               <Route
                 index
                 element={<Navigate to="/dashboard" replace />}

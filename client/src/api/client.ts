@@ -69,3 +69,35 @@ export async function apiRequest<T>(
 
   return result as T
 }
+
+
+export function workspaceRequest<T>(
+  workspaceId: string,
+  endpoint: string,
+  options: RequestInit,
+  token: string
+): Promise<T> {
+  if (
+    !workspaceId ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(workspaceId)
+  ) {
+    throw new ApiError('Valid workspace selection required', 400)
+  }
+
+  if (!token) {
+    throw new ApiError('Authentication required', 401)
+  }
+
+  const headers = new Headers(options.headers)
+
+  headers.set('X-Workspace-Id', workspaceId)
+
+  return apiRequest<T>(
+    endpoint,
+    {
+      ...options,
+      headers,
+    },
+    token
+  )
+}
