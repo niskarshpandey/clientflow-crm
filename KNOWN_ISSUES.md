@@ -190,3 +190,37 @@
 
 The workspace foundation does not yet provide full CRM
 tenant isolation. Existing CRM APIs remain user-scoped.
+
+## Day 20 - Multi-Workspace Update
+
+### Resolved
+
+- Workspace ownership migration for all four CRM modules.
+- Workspace-aware dashboard, search and notifications.
+- Frontend workspace selector and context management.
+- Cross-workspace record and relationship isolation.
+- Duplicate React component keys.
+- Prisma configuration TypeScript diagnostic.
+
+### Verification
+
+- Backend regression: 3/3 passed.
+- Frontend regression: 6/6 passed.
+- Both database migration states verified.
+- All 175 original development records preserved.
+- Browser console monitoring added to workspace switching test.
+
+### Remaining
+
+- ADMIN, SUB_ADMIN and USER permission enforcement.
+- Shared workspace team access and record assignments.
+- Workspace management UI.
+- Membership invitations, removal and revocation.
+- Workspace creation quotas.
+- Full automated test account cleanup.
+- Production security and deployment verification.
+- Database backup restore rehearsal.
+
+CRM records are now workspace-scoped while retaining
+existing individual ownership restrictions.
+Full team-based authorization remains pending.

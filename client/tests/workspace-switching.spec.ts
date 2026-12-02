@@ -24,7 +24,13 @@ test('Multi-workspace browser isolation and persistence', async ({
   let token = ''
 
   page.on('pageerror', error => {
-    browserErrors.push(error.message)
+    browserErrors.push('Runtime: ' + error.message)
+  })
+
+  page.on('console', message => {
+    if (message.type() === 'error') {
+      browserErrors.push('Console: ' + message.text())
+    }
   })
 
   const headers = (workspaceId?: string) => ({

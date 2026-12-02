@@ -140,8 +140,8 @@ export default function DashboardLayout() {
           <div className="flex shrink-0 items-center gap-1 sm:gap-4">
             {workspaceReady && activeWorkspace && (
               <>
-                <GlobalSearch key={activeWorkspace.id} />
-                <Notifications key={activeWorkspace.id} />
+                <GlobalSearch key={`search-${activeWorkspace.id}`} />
+                <Notifications key={`notifications-${activeWorkspace.id}`} />
               </>
             )}
 
