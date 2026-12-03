@@ -12,6 +12,12 @@ import { PERMISSIONS } from '../rbac/permissions'
 import * as controller from './workspace.controller'
 import * as teamController from './team.controller'
 import * as membershipController from './membership.controller'
+import * as invitationController from './invitation.controller'
+import {
+  requireInvitationRateLimitContext,
+  invitationUserLimiter,
+  invitationWorkspaceLimiter
+} from '../../middlewares/invitation-rate-limit.middleware'
 
 const router = Router()
 
@@ -61,6 +67,30 @@ router.delete(
   requireWorkspaceMembership,
   requirePermission(PERMISSIONS.MEMBERS_REMOVE),
   membershipController.removeMember
+)
+
+router.post(
+  '/:id/invitations',
+  requireWorkspaceMembership,
+  requirePermission(PERMISSIONS.MEMBERS_INVITE),
+  requireInvitationRateLimitContext,
+  invitationUserLimiter,
+  invitationWorkspaceLimiter,
+  invitationController.createInvitation
+)
+
+router.get(
+  '/:id/invitations',
+  requireWorkspaceMembership,
+  requirePermission(PERMISSIONS.MEMBERS_INVITE),
+  invitationController.listInvitations
+)
+
+router.delete(
+  '/:id/invitations/:invitationId',
+  requireWorkspaceMembership,
+  requirePermission(PERMISSIONS.MEMBERS_INVITE),
+  invitationController.cancelInvitation
 )
 
 export default router

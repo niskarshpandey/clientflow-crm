@@ -1,4 +1,4 @@
-﻿import { prisma } from '../../config/prisma'
+import { prisma } from '../../config/prisma'
 
 import {
   hasPermission,
@@ -100,7 +100,16 @@ export async function manageMember(
     const isPersonalOwner =
       workspace.slug === `personal-${target.userId}`
 
-    if (isPersonalOwner && removesAdmin) {
+    if (
+      isPersonalOwner &&
+      (
+        action.type === 'REMOVE' ||
+        (
+          action.type === 'UPDATE_ROLE' &&
+          action.input.role !== 'ADMIN'
+        )
+      )
+    ) {
       return { status: 'PERSONAL_OWNER' } as const
     }
 

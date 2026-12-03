@@ -8,20 +8,22 @@ datasource db {
 }
 
 model User {
+  sentInvitations      WorkspaceInvitation[] @relation("InvitationSender")
+  acceptedInvitations  WorkspaceInvitation[] @relation("InvitationRecipient")
   workspaceMemberships WorkspaceMember[]
-  tokenVersion         Int               @default(0)
+  tokenVersion         Int                   @default(0)
   businessProfile      BusinessProfile?
   tasks                Task[]
   projects             Project[]
   clients              Client[]
   leads                Lead[]
-  id                   String            @id @default(uuid())
+  id                   String                @id @default(uuid())
   name                 String
-  email                String            @unique
+  email                String                @unique
   password             String
-  role                 String            @default("USER")
-  createdAt            DateTime          @default(now())
-  updatedAt            DateTime          @updatedAt
+  role                 String                @default("USER")
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
 }
 
 enum LeadStatus {
@@ -250,10 +252,11 @@ enum WorkspaceRole {
 }
 
 model Workspace {
-  id      String            @id @default(uuid())
-  name    String
-  slug    String            @unique
-  members WorkspaceMember[]
+  invitations WorkspaceInvitation[]
+  id          String                @id @default(uuid())
+  name        String
+  slug        String                @unique
+  members     WorkspaceMember[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -279,4 +282,47 @@ model WorkspaceMember {
   @@unique([workspaceId, userId])
   @@index([userId])
   @@index([workspaceId, role])
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  CANCELLED
+  EXPIRED
+}
+
+enum InvitationRole {
+  SUB_ADMIN
+  USER
+}
+
+model WorkspaceInvitation {
+  id          String           @id @default(uuid())
+  workspaceId String
+  email       String
+  role        InvitationRole
+  tokenHash   String           @unique
+  status      InvitationStatus @default(PENDING)
+
+  invitedById  String
+  acceptedById String?
+
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  cancelledAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+
+  invitedBy User @relation("InvitationSender", fields: [invitedById], references: [id], onDelete: Restrict)
+
+  acceptedBy User? @relation("InvitationRecipient", fields: [acceptedById], references: [id], onDelete: Restrict)
+
+  @@index([workspaceId, status, createdAt])
+  @@index([workspaceId, email, status])
+  @@index([status, expiresAt])
+  @@index([invitedById])
+  @@index([acceptedById])
 }
