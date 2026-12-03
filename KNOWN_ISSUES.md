@@ -276,4 +276,3 @@ Full team-based authorization remains pending.
 Current invitation management does not enable invitation
 acceptance. CRM records retain individual ownership restrictions
 until assignment-based authorization is implemented.
-
