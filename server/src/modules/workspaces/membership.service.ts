@@ -1,0 +1,146 @@
+﻿import { prisma } from '../../config/prisma'
+
+import {
+  hasPermission,
+  PERMISSIONS
+} from '../rbac/permissions'
+
+import type {
+  UpdateMemberRoleInput
+} from './membership.validation'
+
+type MemberAction =
+  | { type: 'UPDATE_ROLE'; input: UpdateMemberRoleInput }
+  | { type: 'REMOVE' }
+
+export async function manageMember(
+  userId: string,
+  workspaceId: string,
+  memberId: string,
+  action: MemberAction
+) {
+  return prisma.$transaction(async tx => {
+    // Serialize membership mutations for this workspace.
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "Workspace"
+      WHERE id = ${workspaceId}
+      FOR UPDATE
+    `
+
+    if (locked.length !== 1) {
+      return { status: 'NOT_FOUND' } as const
+    }
+
+    const actor = await tx.workspaceMember.findUnique({
+      where: {
+        workspaceId_userId: {
+          workspaceId,
+          userId
+        }
+      },
+      select: {
+        id: true,
+        role: true
+      }
+    })
+
+    const permission = action.type === 'UPDATE_ROLE'
+      ? PERMISSIONS.MEMBERS_UPDATE_ROLE
+      : PERMISSIONS.MEMBERS_REMOVE
+
+    if (!actor || !hasPermission(actor.role, permission)) {
+      return { status: 'FORBIDDEN' } as const
+    }
+
+    const target = await tx.workspaceMember.findFirst({
+      where: {
+        id: memberId,
+        workspaceId
+      },
+      select: {
+        id: true,
+        userId: true,
+        role: true
+      }
+    })
+
+    if (!target) {
+      return { status: 'NOT_FOUND' } as const
+    }
+
+    const removesAdmin =
+      target.role === 'ADMIN' &&
+      (
+        action.type === 'REMOVE' ||
+        (
+          action.type === 'UPDATE_ROLE' &&
+          action.input.role !== 'ADMIN'
+        )
+      )
+
+    if (removesAdmin) {
+      const adminCount = await tx.workspaceMember.count({
+        where: {
+          workspaceId,
+          role: 'ADMIN'
+        }
+      })
+
+      if (adminCount <= 1) {
+        return { status: 'LAST_ADMIN' } as const
+      }
+    }
+
+    // Protect the owner's personal workspace membership.
+    const workspace = await tx.workspace.findUniqueOrThrow({
+      where: { id: workspaceId },
+      select: { slug: true }
+    })
+
+    const isPersonalOwner =
+      workspace.slug === `personal-${target.userId}`
+
+    if (isPersonalOwner && removesAdmin) {
+      return { status: 'PERSONAL_OWNER' } as const
+    }
+
+    if (action.type === 'UPDATE_ROLE') {
+      const member = await tx.workspaceMember.update({
+        where: { id: target.id },
+        data: {
+          role: action.input.role
+        },
+        select: {
+          id: true,
+          userId: true,
+          role: true,
+          createdAt: true,
+          updatedAt: true,
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true
+            }
+          }
+        }
+      })
+
+      return {
+        status: 'UPDATED',
+        data: member
+      } as const
+    }
+
+    await tx.workspaceMember.delete({
+      where: { id: target.id }
+    })
+
+    return { status: 'REMOVED' } as const
+
+  }, {
+    isolationLevel: 'ReadCommitted',
+    maxWait: 5000,
+    timeout: 10000
+  })
+}

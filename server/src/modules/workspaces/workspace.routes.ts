@@ -6,7 +6,12 @@ import {
   requireActiveWorkspace
 } from '../../middlewares/workspace.middleware'
 
+import { requirePermission } from '../../middlewares/permission.middleware'
+import { PERMISSIONS } from '../rbac/permissions'
+
 import * as controller from './workspace.controller'
+import * as teamController from './team.controller'
+import * as membershipController from './membership.controller'
 
 const router = Router()
 
@@ -19,13 +24,43 @@ router.post('/', controller.create)
 router.get(
   '/active',
   requireActiveWorkspace,
+  requirePermission(PERMISSIONS.WORKSPACE_READ),
   controller.getOne
 )
 
 router.get(
   '/:id',
   requireWorkspaceMembership,
+  requirePermission(PERMISSIONS.WORKSPACE_READ),
   controller.getOne
+)
+
+router.patch(
+  '/:id',
+  requireWorkspaceMembership,
+  requirePermission(PERMISSIONS.WORKSPACE_UPDATE),
+  teamController.rename
+)
+
+router.get(
+  '/:id/members',
+  requireWorkspaceMembership,
+  requirePermission(PERMISSIONS.MEMBERS_READ),
+  teamController.listMembers
+)
+
+router.patch(
+  '/:id/members/:memberId/role',
+  requireWorkspaceMembership,
+  requirePermission(PERMISSIONS.MEMBERS_UPDATE_ROLE),
+  membershipController.updateRole
+)
+
+router.delete(
+  '/:id/members/:memberId',
+  requireWorkspaceMembership,
+  requirePermission(PERMISSIONS.MEMBERS_REMOVE),
+  membershipController.removeMember
 )
 
 export default router
