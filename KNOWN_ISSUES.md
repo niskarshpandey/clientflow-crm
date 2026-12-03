@@ -224,3 +224,56 @@ tenant isolation. Existing CRM APIs remain user-scoped.
 CRM records are now workspace-scoped while retaining
 existing individual ownership restrictions.
 Full team-based authorization remains pending.
+
+## Day 21 - RBAC and Team Management Update
+
+### Completed
+
+- Centralized ADMIN, SUB_ADMIN and USER permission policies.
+- Workspace member listing and workspace renaming authorization.
+- Secure membership role updates and removal.
+- Last administrator and personal workspace owner protection.
+- Concurrent membership mutation protection.
+- Secure invitation creation, listing and cancellation.
+- Hashed invitation tokens and 48-hour expiration.
+- Database-level invitation lifecycle constraints.
+- Duplicate pending invitation protection.
+- Administrator and workspace invitation rate limiting.
+
+### Verification
+
+- Backend regression: 26/26 passed.
+- Invitation API scenarios: 20/20 passed.
+- Invitation database assertions: 20/20 passed.
+- Isolated invitation rate limiter scenarios: 10/10 passed.
+- Development and test migrations: 10/10 applied.
+- All 175 original development records preserved.
+- Backend and frontend production builds passed.
+- Frontend ESLint passed.
+- Prisma and TypeScript validation passed.
+- Development and test API health checks passed.
+- User-reported manual application checks: 10/10 passed.
+
+### Remaining Authorization and Security Tasks
+
+- Implement email ownership verification.
+- Implement secure invitation acceptance and delivery.
+- Define outstanding invitation revocation policy.
+- Implement workspace creation and management UI.
+- Implement team and invitation management UI.
+- Implement workspace-scoped CRM record assignments.
+- Enforce role-based CRM record access consistently.
+- Test authenticated invitation API quota exhaustion.
+- Strengthen database expiration precision assertions.
+- Add dedicated corrupted personal-owner regression coverage.
+- Review invitation listing side effects and lock contention.
+- Implement persistent rate-limit storage.
+- Implement workspace creation quotas.
+- Perform database backup restore rehearsal.
+- Complete legacy test-account cleanup.
+- Complete production security and deployment verification.
+
+Current invitation management does not enable invitation
+acceptance. CRM records retain individual ownership restrictions
+until assignment-based authorization is implemented.
+
