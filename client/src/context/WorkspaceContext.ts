@@ -6,6 +6,9 @@ export interface WorkspaceContextType {
   activeWorkspace: Workspace | null
   isLoading: boolean
   isSwitching: boolean
+  isMutating: boolean
+  beginWorkspaceMutation: () => boolean
+  endWorkspaceMutation: (refresh: boolean) => void
   error: string
   switchWorkspace: (workspaceId: string) => Promise<void>
   refreshWorkspaces: () => void

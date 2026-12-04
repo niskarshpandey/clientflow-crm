@@ -87,6 +87,33 @@ function WorkspaceSession({
 
   const requestVersion = useRef(0)
   const switching = useRef(false)
+  const mutating = useRef(false)
+  const [isMutating, setIsMutating] = useState(false)
+
+  function beginWorkspaceMutation() {
+    if (
+      mutating.current ||
+      switching.current ||
+      state.isLoading
+    ) {
+      return false
+    }
+
+    mutating.current = true
+    setIsMutating(true)
+    return true
+  }
+
+  function endWorkspaceMutation(refresh: boolean) {
+    if (!mutating.current) return
+
+    mutating.current = false
+    setIsMutating(false)
+
+    if (refresh) {
+      refreshWorkspaces()
+    }
+  }
 
   useEffect(() => {
     const version = ++requestVersion.current
@@ -183,6 +210,7 @@ function WorkspaceSession({
   }, [token, userId, storageKey, revision, logout])
 
   function refreshWorkspaces() {
+    if (mutating.current) return
     requestVersion.current++
     switching.current = false
     setState(initialState())
@@ -192,6 +220,7 @@ function WorkspaceSession({
   async function switchWorkspace(workspaceId: string) {
     if (
       state.isLoading ||
+      mutating.current ||
       switching.current ||
       workspaceId === state.activeWorkspace?.id
     ) {
@@ -275,6 +304,9 @@ function WorkspaceSession({
     <WorkspaceContext.Provider
       value={{
         ...state,
+        isMutating,
+        beginWorkspaceMutation,
+        endWorkspaceMutation,
         switchWorkspace,
         refreshWorkspaces,
       }}

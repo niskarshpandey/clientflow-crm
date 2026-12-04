@@ -1,5 +1,44 @@
-﻿import { test, expect } from '@playwright/test'
-import { randomUUID } from 'node:crypto'
+import { test, expect } from '@playwright/test'
+import { createRequire } from 'node:module'
+import { resolve } from 'node:path'
+
+type Account = {
+  id: string
+  email: string
+  token: string
+}
+
+type FixtureSession = {
+  runId: string
+  createUser: (label: string) => Promise<Account>
+  expectWorkspace: (account: Account, name: string) => void
+  trackWorkspace: (
+    account: Account,
+    workspaceId: string,
+    name: string
+  ) => Promise<void>
+  createWorkspace: (
+    account: Account,
+    name: string
+  ) => Promise<{ id: string; name: string }>
+  addMember: (
+    workspaceId: string,
+    userId: string,
+    role: 'SUB_ADMIN' | 'USER'
+  ) => Promise<string>
+  cleanup: () => Promise<void>
+}
+
+const require = createRequire(
+  resolve(process.cwd(), 'package.json')
+)
+
+const { createFixtureSession } = require(
+  '../server/tests/helpers/workspace-fixtures.cjs'
+) as {
+  createFixtureSession: () => Promise<FixtureSession>
+}
+
 
 test('Multi-workspace browser isolation and persistence', async ({
   page,
@@ -10,8 +49,7 @@ test('Multi-workspace browser isolation and persistence', async ({
   const api = 'http://localhost:5001/api'
   const frontend = 'http://localhost:5174'
 
-  const email = `switching-${randomUUID()}@example.com`
-  const password = `Test-${randomUUID()}!`
+  const fixtures = await createFixtureSession()
 
   const records: {
     path: string
@@ -64,26 +102,8 @@ test('Multi-workspace browser isolation and persistence', async ({
   }
 
   try {
-    const registration = await request.post(
-      `${api}/auth/register`,
-      {
-        data: {
-          name: 'Workspace Switching Tester',
-          email,
-          password
-        }
-      }
-    )
-
-    expect(registration.status()).toBe(201)
-
-    const login = await request.post(`${api}/auth/login`, {
-      data: { email, password }
-    })
-
-    expect(login.status()).toBe(200)
-
-    token = (await login.json()).data.token
+    const account = await fixtures.createUser('switching')
+    token = account.token
 
     const list = await request.get(`${api}/workspaces`, {
       headers: headers()
@@ -97,6 +117,11 @@ test('Multi-workspace browser isolation and persistence', async ({
 
     const personal = items[0]
 
+    fixtures.expectWorkspace(
+      account,
+      'Business Isolation Workspace'
+    )
+
     const created = await request.post(`${api}/workspaces`, {
       headers: headers(),
       data: { name: 'Business Isolation Workspace' }
@@ -105,6 +130,12 @@ test('Multi-workspace browser isolation and persistence', async ({
     expect(created.status()).toBe(201)
 
     const business = (await created.json()).data
+
+    await fixtures.trackWorkspace(
+      account,
+      business.id,
+      'Business Isolation Workspace'
+    )
 
     expect(personal.id).not.toBe(business.id)
 
@@ -261,6 +292,7 @@ test('Multi-workspace browser isolation and persistence', async ({
     console.log('ALL WORKSPACE SWITCHING CHECKS PASSED')
 
   } finally {
+    try {
     const cleanupErrors: string[] = []
 
     for (const record of records.reverse()) {
@@ -282,6 +314,9 @@ test('Multi-workspace browser isolation and persistence', async ({
 
     expect(cleanupErrors).toEqual([])
 
-    console.log('PASS: Workspace switching fixtures cleaned')
+    console.log('PASS: Workspace switching CRM records cleaned')
+    } finally {
+      await fixtures.cleanup()
+    }
   }
 })

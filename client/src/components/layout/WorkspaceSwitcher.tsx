@@ -14,6 +14,7 @@ export default function WorkspaceSwitcher() {
     activeWorkspace,
     isLoading,
     isSwitching,
+    isMutating,
     error,
     switchWorkspace,
     refreshWorkspaces,
@@ -63,7 +64,7 @@ export default function WorkspaceSwitcher() {
           <select
             id={selectId}
             value={activeWorkspace?.id ?? ''}
-            disabled={isSwitching || workspaces.length === 0}
+            disabled={isMutating || isSwitching || workspaces.length === 0}
             onChange={event => {
               void switchWorkspace(event.target.value)
             }}
@@ -95,7 +96,7 @@ export default function WorkspaceSwitcher() {
                 type="button"
                 title="Refresh workspaces"
                 aria-label="Refresh workspaces"
-                disabled={isSwitching}
+                disabled={isMutating || isSwitching}
                 onClick={refreshWorkspaces}
                 className="rounded-md p-1.5 text-slate-500 hover:bg-slate-200 disabled:opacity-50"
               >
@@ -104,6 +105,16 @@ export default function WorkspaceSwitcher() {
             </div>
           )}
         </>
+      )}
+
+      {isMutating && (
+        <div
+          role="status"
+          className="mt-2 flex items-center gap-2 text-xs text-indigo-600"
+        >
+          <Loader2 size={14} className="animate-spin" />
+          Saving workspace...
+        </div>
       )}
 
       {isSwitching && (
@@ -124,8 +135,9 @@ export default function WorkspaceSwitcher() {
 
           <button
             type="button"
+            disabled={isMutating}
             onClick={refreshWorkspaces}
-            className="mt-2 text-xs font-semibold text-indigo-600 hover:underline"
+            className="mt-2 text-xs font-semibold text-indigo-600 hover:underline disabled:opacity-50"
           >
             Try again
           </button>

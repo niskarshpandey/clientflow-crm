@@ -1,3 +1,4 @@
+import { Building2 } from 'lucide-react'
 import {
   LayoutDashboard,
   Users,
@@ -17,6 +18,7 @@ const navigation = [
   { name: 'Clients', path: '/clients', icon: Users },
   { name: 'Projects', path: '/projects', icon: FolderKanban },
   { name: 'Tasks', path: '/tasks', icon: ClipboardList },
+  { name: 'Workspaces', path: '/workspaces', icon: Building2 },
   { name: 'Settings', path: '/settings', icon: Settings },
 ]
 

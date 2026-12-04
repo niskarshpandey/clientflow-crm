@@ -56,6 +56,17 @@ export const workspaceApi = {
     )
   },
 
+  rename(token: string, workspaceId: string, name: string) {
+    return apiRequest<WorkspaceResponse>(
+      `/workspaces/${encodeURIComponent(workspaceId)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ name }),
+      },
+      token
+    )
+  },
+
   getById(token: string, workspaceId: string) {
     return apiRequest<WorkspaceResponse>(
       `/workspaces/${encodeURIComponent(workspaceId)}`,

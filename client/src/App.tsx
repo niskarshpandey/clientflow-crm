@@ -1,3 +1,4 @@
+import Workspaces from './pages/Workspaces'
 import Settings from './pages/Settings'
 import Tasks from './pages/tasks/Tasks'
 import Projects from './pages/projects/Projects'
@@ -40,6 +41,11 @@ function App() {
               />
 
               <Route path="dashboard" element={<Dashboard />} />
+
+              <Route
+                path="workspaces"
+                element={<Workspaces />}
+              />
 
               <Route
                 path="leads"
