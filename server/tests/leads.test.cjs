@@ -1,3 +1,4 @@
+const { createFixtureSession } = require('./helpers/workspace-fixtures.cjs')
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const { randomUUID } = require('node:crypto')
@@ -54,35 +55,12 @@ function expectStatus(result, expected, label) {
   console.log(`PASS: ${label}`)
 }
 
-async function createUser() {
-  const email = `day15-${randomUUID()}@example.com`
-  const password = `Test-${randomUUID()}!`
+async function createUser(fixtures, label) {
+  const account = await fixtures.createUser(label)
 
-  const registered = await request(
-    'POST',
-    '/auth/register',
-    null,
-    {
-      name: 'Regression Test User',
-      email,
-      password
-    }
-  )
+  const { email, password, token } = account
 
-  expectStatus(registered, 201, 'Test user registered')
-
-  const login = await request(
-    'POST',
-    '/auth/login',
-    null,
-    { email, password }
-  )
-
-  expectStatus(login, 200, 'Test user authenticated')
-
-  assert.ok(login.data.data.token)
-
-  const token = login.data.data.token
+  assert.ok(token)
 
   const workspaces = await request(
     'GET',
@@ -112,8 +90,11 @@ async function createUser() {
 }
 
 test('Lead validation and account isolation', async () => {
-  const userA = await createUser()
-  const userB = await createUser()
+  const fixtures = await createFixtureSession()
+
+  try {
+    const userA = await createUser(fixtures, 'lead-a')
+    const userB = await createUser(fixtures, 'lead-b')
 
   const cleanup = []
 
@@ -322,5 +303,8 @@ test('Lead validation and account isolation', async () => {
         'Test record cleanup failed'
       )
     }
+  }
+  } finally {
+    await fixtures.cleanup()
   }
 })

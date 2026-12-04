@@ -48,6 +48,7 @@ export async function registerUser(data: {
           name: true,
           email: true,
           role: true,
+          emailVerifiedAt: true,
           createdAt: true
         }
       })
@@ -99,7 +100,8 @@ export async function loginUser(data: {
       id: user.id,
       name: user.name,
       email: user.email,
-      role: user.role
+      role: user.role,
+      emailVerifiedAt: user.emailVerifiedAt
     }
   }
 }

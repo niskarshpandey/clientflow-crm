@@ -1,12 +1,36 @@
-﻿import { Router } from 'express'
+import { Router } from 'express'
 import { register, login } from './auth.controller'
 import { authenticate } from '../../middlewares/auth.middleware'
 import { prisma } from '../../config/prisma'
+
+import {
+  requestVerification,
+  confirmVerification,
+} from './email-verification.controller'
+
+import {
+  verificationRequestLimiter,
+  verificationConfirmLimiter,
+} from '../../middlewares/email-verification-rate-limit.middleware'
 
 const router = Router()
 
 router.post('/register', register)
 router.post('/login', login)
+
+router.post(
+  '/verification/request',
+  authenticate,
+  verificationRequestLimiter,
+  requestVerification
+)
+
+router.post(
+  '/verification/confirm',
+  authenticate,
+  verificationConfirmLimiter,
+  confirmVerification
+)
 
 router.get('/me', authenticate, async (_req, res) => {
   try {
@@ -17,6 +41,7 @@ router.get('/me', authenticate, async (_req, res) => {
         name: true,
         email: true,
         role: true,
+        emailVerifiedAt: true,
         createdAt: true
       }
     })

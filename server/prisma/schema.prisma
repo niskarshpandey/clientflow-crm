@@ -8,6 +8,8 @@ datasource db {
 }
 
 model User {
+  emailVerifiedAt        DateTime?
+  emailVerificationToken EmailVerificationToken?
   sentInvitations      WorkspaceInvitation[] @relation("InvitationSender")
   acceptedInvitations  WorkspaceInvitation[] @relation("InvitationRecipient")
   workspaceMemberships WorkspaceMember[]
@@ -325,4 +327,17 @@ model WorkspaceInvitation {
   @@index([status, expiresAt])
   @@index([invitedById])
   @@index([acceptedById])
+}
+
+model EmailVerificationToken {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  email     String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
 }

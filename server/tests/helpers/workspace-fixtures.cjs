@@ -147,6 +147,7 @@ async function createFixtureSession() {
     return {
       id,
       email,
+      password,
       token: login.body.data.token
     }
   }

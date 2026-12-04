@@ -1,3 +1,4 @@
+const { createFixtureSession } = require('./helpers/workspace-fixtures.cjs')
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const { randomUUID } = require('node:crypto')
@@ -45,24 +46,17 @@ function check(result, expected, label) {
 }
 
 test('Concurrent password changes and token revocation', async () => {
-  const email = `security-${randomUUID()}@example.com`
+  const fixtures = await createFixtureSession()
 
-  const oldPassword = `Old-${randomUUID()}!`
-  const passwordA = `NewA-${randomUUID()}!`
-  const passwordB = `NewB-${randomUUID()}!`
+  try {
+    const account = await fixtures.createUser('password-regression')
 
-  const registered = await request(
-    'POST',
-    '/auth/register',
-    null,
-    {
-      name: 'Security Regression User',
-      email,
-      password: oldPassword
-    }
-  )
+    const email = account.email
+    const oldPassword = account.password
+    const passwordA = `NewA-${randomUUID()}!`
+    const passwordB = `NewB-${randomUUID()}!`
 
-  check(registered, 201, 'Security test user created')
+    assert.ok(oldPassword, 'Fixture password is required')
 
   const login = await request(
     'POST',
@@ -248,4 +242,7 @@ test('Concurrent password changes and token revocation', async () => {
   )
 
   console.log('SECURITY REGRESSION COMPLETED')
+  } finally {
+    await fixtures.cleanup()
+  }
 })
