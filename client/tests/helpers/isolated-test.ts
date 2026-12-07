@@ -16,6 +16,7 @@ type FixtureSession = {
     label: string,
     name?: string
   ) => Promise<Account>
+  issueVerificationToken: (account: Account) => Promise<string>
   cleanup: () => Promise<void>
 }
 

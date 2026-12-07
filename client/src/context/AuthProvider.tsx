@@ -3,6 +3,7 @@ import { useCallback, useState, useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { AuthContext } from './AuthContext'
 import { authApi } from '../api/auth'
+import { AUTH_SYNC_CHANNEL } from '../utils/auth-sync'
 
 import type {
   User,
@@ -103,6 +104,88 @@ export function AuthProvider({
 
     return response.data
   }, [token])
+
+  const userId = user?.id
+  const emailVerifiedAt = user?.emailVerifiedAt
+
+  useEffect(() => {
+    if (!token || !userId || emailVerifiedAt) return
+
+    let active = true
+    let pending = false
+    let queued = false
+    let channel: BroadcastChannel | undefined
+
+    async function synchronize() {
+      if (!active || sessionStorage.getItem(TOKEN_KEY) !== token) {
+        return
+      }
+
+      if (pending) {
+        queued = true
+        return
+      }
+
+      pending = true
+
+      try {
+        await refreshUser()
+      } catch {
+        // Preserve the current session on transient refresh failures.
+      } finally {
+        pending = false
+
+        if (active && queued) {
+          queued = false
+          void synchronize()
+        }
+      }
+    }
+
+    function handleMessage(event: MessageEvent) {
+      const data = event.data
+
+      if (
+        data &&
+        data.type === 'EMAIL_VERIFIED' &&
+        data.userId === userId
+      ) {
+        void synchronize()
+      }
+    }
+
+    function handleVisibility() {
+      if (document.visibilityState === 'visible') {
+        void synchronize()
+      }
+    }
+
+    if (typeof BroadcastChannel !== 'undefined') {
+      try {
+        channel = new BroadcastChannel(AUTH_SYNC_CHANNEL)
+        channel.addEventListener('message', handleMessage)
+      } catch {
+        channel?.close()
+        channel = undefined
+      }
+    }
+
+    document.addEventListener(
+      'visibilitychange',
+      handleVisibility
+    )
+
+    return () => {
+      active = false
+      channel?.removeEventListener('message', handleMessage)
+      channel?.close()
+
+      document.removeEventListener(
+        'visibilitychange',
+        handleVisibility
+      )
+    }
+  }, [token, userId, emailVerifiedAt, refreshUser])
 
   const logout = useCallback(() => {
     clearPendingVerificationToken()

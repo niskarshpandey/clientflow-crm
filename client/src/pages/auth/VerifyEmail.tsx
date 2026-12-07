@@ -10,6 +10,7 @@ import {
 import { useAuth } from '../../hooks/useAuth'
 import { ApiError } from '../../api/client'
 import { emailVerificationApi } from '../../api/email-verification.api'
+import { publishEmailVerified } from '../../utils/auth-sync'
 
 import {
   getPendingVerificationToken,
@@ -79,6 +80,10 @@ function VerificationSession() {
       clearPendingVerificationToken()
       setLinkToken(null)
       setCompleted(true)
+
+      if (user) {
+        publishEmailVerified(user.id)
+      }
 
       try {
         await refreshUser()
