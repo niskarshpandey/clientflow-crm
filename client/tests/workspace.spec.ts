@@ -1,17 +1,11 @@
-import { test, expect } from "@playwright/test";
-import { randomUUID } from "node:crypto";
+import { test, expect } from './helpers/isolated-test'
 
-test("Workspace search, notifications and filters", async ({
-  page,
-  request,
-}) => {
+test("Workspace search, notifications and filters", async ({ page, request, fixtures }) => {
   test.setTimeout(120000);
 
   const api = "http://localhost:5001/api";
   const frontend = "http://localhost:5174";
 
-  const email = `workspace-${randomUUID()}@example.com`;
-  const password = `Test-${randomUUID()}!`;
 
   const records: { path: string; id: string }[] = [];
   const browserErrors: string[] = [];
@@ -49,23 +43,12 @@ test("Workspace search, notifications and filters", async ({
   }
 
   try {
-    const registration = await request.post(`${api}/auth/register`, {
-      data: {
-        name: "Workspace Browser User",
-        email,
-        password,
-      },
-    });
+    const account = await fixtures.createUser(
+      'workspace',
+      'Workspace Browser User'
+    );
 
-    expect(registration.status()).toBe(201);
-
-    const login = await request.post(`${api}/auth/login`, {
-      data: { email, password },
-    });
-
-    expect(login.status()).toBe(200);
-
-    token = (await login.json()).data.token;
+    token = account.token;
 
     const workspaceResponse = await request.get(
       `${api}/workspaces`,

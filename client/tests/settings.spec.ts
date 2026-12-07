@@ -1,14 +1,12 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './helpers/isolated-test'
 import { randomUUID } from 'node:crypto'
 
-test('Settings account and business management', async ({ page, request }) => {
+test('Settings account and business management', async ({ page, request, fixtures }) => {
   test.setTimeout(120000)
 
   const api = 'http://localhost:5001/api'
   const frontend = 'http://localhost:5174'
 
-  const email = `settings-browser-${randomUUID()}@example.com`
-  const oldPassword = `Aa1!${randomUUID()}`
   const newPassword = `Bb2!${randomUUID()}`
 
   const browserErrors: string[] = []
@@ -17,24 +15,14 @@ test('Settings account and business management', async ({ page, request }) => {
     browserErrors.push(error.message)
   })
 
-  const registration = await request.post(`${api}/auth/register`, {
-    data: {
-      name: 'Settings Browser User',
-      email,
-      password: oldPassword
-    }
-  })
+  const account = await fixtures.createUser(
+    'settings',
+    'Settings Browser User'
+  )
 
-  expect(registration.status()).toBe(201)
-
-  const login = await request.post(`${api}/auth/login`, {
-    data: { email, password: oldPassword }
-  })
-
-  expect(login.status()).toBe(200)
-
-  const loginData = await login.json()
-  const token = loginData.data.token
+  const email = account.email
+  const oldPassword = account.password
+  const token = account.token
 
   await page.addInitScript(({ token }) => {
     if (!sessionStorage.getItem('settings_test_initialized')) {

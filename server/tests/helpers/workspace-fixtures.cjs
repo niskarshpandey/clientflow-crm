@@ -105,7 +105,7 @@ async function createFixtureSession() {
     assert.equal(closed, false)
   }
 
-  async function createUser(label) {
+  async function createUser(label, name = `Fixture ${label}`) {
     ensureOpen()
 
     assert.match(label, /^[a-z0-9-]{1,30}$/)
@@ -122,7 +122,7 @@ async function createFixtureSession() {
       '/auth/register',
       null,
       {
-        name: `Fixture ${label}`,
+        name,
         email,
         password
       }
@@ -234,6 +234,68 @@ async function createFixtureSession() {
     `, [id, workspaceId, userId, role])
 
     return id
+  }
+
+  async function issueVerificationToken(account) {
+    ensureOpen()
+
+    assert(userIds.has(account.id))
+    assert(emails.has(account.email))
+
+    const {
+      generateVerificationToken
+    } = require(
+      '../../dist/modules/auth/email-verification-token.js'
+    )
+
+    const generated = generateVerificationToken()
+
+    const result = await db.query(`
+      INSERT INTO "EmailVerificationToken"
+        (id, "userId", email, "tokenHash",
+         "createdAt", "expiresAt")
+      SELECT $1, id, email, $4, $5, $6
+      FROM "User"
+      WHERE id = $2
+        AND email = $3
+        AND "emailVerifiedAt" IS NULL
+      RETURNING id
+    `, [
+      randomUUID(),
+      account.id,
+      account.email,
+      generated.tokenHash,
+      generated.createdAt.toISOString(),
+      generated.expiresAt.toISOString()
+    ])
+
+    assert.equal(result.rowCount, 1)
+
+    return generated.token
+  }
+
+  async function expireVerificationToken(account) {
+    ensureOpen()
+
+    assert(userIds.has(account.id))
+    assert(emails.has(account.email))
+
+    const now = Date.now()
+
+    const result = await db.query(`
+      UPDATE "EmailVerificationToken"
+      SET "createdAt" = $3,
+          "expiresAt" = $4
+      WHERE "userId" = $1
+        AND email = $2
+    `, [
+      account.id,
+      account.email,
+      new Date(now - 86401000).toISOString(),
+      new Date(now - 1000).toISOString()
+    ])
+
+    assert.equal(result.rowCount, 1)
   }
 
   async function cleanup() {
@@ -456,6 +518,8 @@ async function createFixtureSession() {
     expectWorkspace,
     trackWorkspace,
     addMember,
+    issueVerificationToken,
+    expireVerificationToken,
     cleanup
   }
 }

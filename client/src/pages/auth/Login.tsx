@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { ArrowRight, AlertCircle, LoaderCircle } from 'lucide-react'
@@ -10,6 +10,11 @@ export default function Login() {
   const { login, isAuthenticated, isLoading } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+
+  const returnTo =
+    location.state?.returnTo === '/verify-email'
+      ? '/verify-email'
+      : '/dashboard'
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -23,7 +28,7 @@ export default function Login() {
 
     try {
       await login({ email, password })
-      navigate('/dashboard', { replace: true })
+      navigate(returnTo, { replace: true })
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Login failed'
@@ -42,7 +47,7 @@ export default function Login() {
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />
+    return <Navigate to={returnTo} replace />
   }
 
   return (

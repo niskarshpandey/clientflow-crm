@@ -1,3 +1,5 @@
+import EmailVerificationBanner from './components/auth/EmailVerificationBanner'
+import VerifyEmail from './pages/auth/VerifyEmail'
 import Workspaces from './pages/Workspaces'
 import Settings from './pages/Settings'
 import Tasks from './pages/tasks/Tasks'
@@ -27,6 +29,7 @@ function App() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/register" element={<Register />} />
 
           <Route element={<ProtectedRoute />}>
@@ -40,7 +43,15 @@ function App() {
                 element={<Navigate to="/dashboard" replace />}
               />
 
-              <Route path="dashboard" element={<Dashboard />} />
+              <Route
+                path="dashboard"
+                element={
+                  <>
+                    <EmailVerificationBanner />
+                    <Dashboard />
+                  </>
+                }
+              />
 
               <Route
                 path="workspaces"

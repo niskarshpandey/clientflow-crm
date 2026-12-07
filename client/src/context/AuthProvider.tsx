@@ -1,3 +1,4 @@
+import { clearPendingVerificationToken } from '../utils/verification-link'
 import { useCallback, useState, useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { AuthContext } from './AuthContext'
@@ -83,7 +84,28 @@ export function AuthProvider({
     )
   }
 
+  const refreshUser = useCallback(async (): Promise<User> => {
+    if (!token || sessionStorage.getItem(TOKEN_KEY) !== token) {
+      throw new Error('Authentication required')
+    }
+
+    const response = await authApi.me(token)
+
+    if (sessionStorage.getItem(TOKEN_KEY) !== token) {
+      throw new Error('Authentication session changed')
+    }
+
+    setUser(current =>
+      current && current.id === response.data.id
+        ? { ...current, ...response.data }
+        : current
+    )
+
+    return response.data
+  }, [token])
+
   const logout = useCallback(() => {
+    clearPendingVerificationToken()
     sessionStorage.removeItem(TOKEN_KEY)
     setToken(null)
     setUser(null)
@@ -99,6 +121,7 @@ export function AuthProvider({
         login,
         register,
         updateUser,
+        refreshUser,
         logout
       }}
     >

@@ -208,6 +208,31 @@ test('Verification email delivery lifecycle', async () => {
 
     console.log('PASS: Delivered token verifies account')
 
+    const verifiedWithoutTransport =
+      await requestVerificationEmail(account.id)
+
+    assert.equal(
+      verifiedWithoutTransport.status,
+      'ALREADY_VERIFIED'
+    )
+
+    assert.equal(
+      await prisma.emailVerificationToken.count({
+        where: { userId: account.id },
+      }),
+      0
+    )
+
+    const missingAccount = await requestVerificationEmail(
+      require('node:crypto').randomUUID()
+    )
+
+    assert.equal(missingAccount.status, 'NOT_FOUND')
+
+    console.log('PASS: Verified account does not require SMTP')
+    console.log('PASS: Verified account creates no new token')
+    console.log('PASS: Missing account handled correctly')
+
     const failed = await requestVerificationEmail(
       failure.id,
       async () => {

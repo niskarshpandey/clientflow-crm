@@ -1,14 +1,11 @@
-import { test, expect } from '@playwright/test'
-import { randomUUID } from 'node:crypto'
+import { test, expect } from './helpers/isolated-test'
 
-test('ClientFlow Dashboard automated verification', async ({ page, request }) => {
+test('ClientFlow Dashboard automated verification', async ({ page, request, fixtures }) => {
   test.setTimeout(120000)
 
   const api = 'http://localhost:5001/api'
   const frontend = 'http://localhost:5174'
 
-  const email = `browser-test-${randomUUID()}@example.com`
-  const password = randomUUID() + 'Aa1!'
 
   const records: { path: string; id: string }[] = []
   const browserErrors: string[] = []
@@ -62,25 +59,14 @@ test('ClientFlow Dashboard automated verification', async ({ page, request }) =>
 
     passed('Backend health')
 
-    const register = await request.post(`${api}/auth/register`, {
-      data: {
-        name: 'Dashboard Browser Test',
-        email,
-        password
-      }
-    })
+    const account = await fixtures.createUser(
+      'dashboard',
+      'Dashboard Browser Test'
+    )
 
-    expect(register.ok()).toBeTruthy()
+    token = account.token
 
     passed('Temporary user registration')
-
-    const login = await request.post(`${api}/auth/login`, {
-      data: { email, password }
-    })
-
-    expect(login.ok()).toBeTruthy()
-
-    token = (await login.json()).data.token
 
     const workspaceResponse = await request.get(
       `${api}/workspaces`,

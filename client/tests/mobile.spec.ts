@@ -1,32 +1,19 @@
-import { test, expect } from '@playwright/test';
-import { randomUUID } from 'node:crypto';
+import { test, expect } from './helpers/isolated-test'
 
-test('Mobile responsiveness and navigation', async ({ page, request }) => {
+test('Mobile responsiveness and navigation', async ({ page, fixtures }) => {
   test.setTimeout(120000);
 
-  const api = 'http://localhost:5001/api';
   const app = 'http://localhost:5174';
-  const email = `mobile-${randomUUID()}@example.com`;
-  const password = `Test-${randomUUID()}!`;
   const browserErrors: string[] = [];
 
   page.on('pageerror', error => {
     browserErrors.push(error.message);
   });
 
-  const register = await request.post(`${api}/auth/register`, {
-    data: { name: 'Mobile Test User', email, password },
-  });
-
-  expect(register.status()).toBe(201);
-
-  const login = await request.post(`${api}/auth/login`, {
-    data: { email, password },
-  });
-
-  expect(login.status()).toBe(200);
-
-  const { data } = await login.json();
+  const data = await fixtures.createUser(
+    'mobile',
+    'Mobile Test User'
+  );
 
   await page.addInitScript(token => {
     sessionStorage.setItem('clientflow_token', token);

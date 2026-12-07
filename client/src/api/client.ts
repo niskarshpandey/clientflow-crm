@@ -17,11 +17,20 @@ const API_URL = isTestEnvironment
 
 export class ApiError extends Error {
   readonly status: number
+  readonly code?: string
+  readonly retryAfterSeconds?: number
 
-  constructor(message: string, status: number) {
+  constructor(
+    message: string,
+    status: number,
+    code?: string,
+    retryAfterSeconds?: number
+  ) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.code = code
+    this.retryAfterSeconds = retryAfterSeconds
   }
 }
 
@@ -59,7 +68,15 @@ export async function apiRequest<T>(
   if (!response.ok) {
     throw new ApiError(
       result?.message || 'Something went wrong',
-      response.status
+      response.status,
+      typeof result?.code === 'string'
+        ? result.code
+        : undefined,
+      typeof result?.retryAfterSeconds === 'number' &&
+        Number.isFinite(result.retryAfterSeconds) &&
+        result.retryAfterSeconds > 0
+        ? Math.ceil(result.retryAfterSeconds)
+        : undefined
     )
   }
 

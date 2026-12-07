@@ -1,13 +1,10 @@
-import { test, expect } from '@playwright/test';
-import { randomUUID } from 'node:crypto';
+import { test, expect } from './helpers/isolated-test'
 
-test('Populated mobile tables and forms', async ({ page, request }) => {
+test('Populated mobile tables and forms', async ({ page, request, fixtures }) => {
   test.setTimeout(120000);
 
   const api = 'http://localhost:5001/api';
   const app = 'http://localhost:5174';
-  const email = `mobile-data-${randomUUID()}@example.com`;
-  const password = `Test-${randomUUID()}!`;
 
   const records: { path: string; id: string }[] = [];
   const browserErrors: string[] = [];
@@ -17,24 +14,12 @@ test('Populated mobile tables and forms', async ({ page, request }) => {
     browserErrors.push(error.message);
   });
 
-  const register = await request.post(`${api}/auth/register`, {
-    data: {
-      name: 'Mobile Data Test User',
-      email,
-      password,
-    },
-  });
+  const account = await fixtures.createUser(
+    'mobile-data',
+    'Mobile Data Test User'
+  );
 
-  expect(register.status()).toBe(201);
-
-  const login = await request.post(`${api}/auth/login`, {
-    data: { email, password },
-  });
-
-  expect(login.status()).toBe(200);
-
-  const { data } = await login.json();
-  const token = data.token;
+  const token = account.token;
 
     const workspaceResponse = await request.get(
       `${api}/workspaces`,

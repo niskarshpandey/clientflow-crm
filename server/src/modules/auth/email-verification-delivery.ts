@@ -1,3 +1,4 @@
+import { prisma } from '../../config/prisma'
 import { env } from '../../config/env'
 
 import {
@@ -104,6 +105,19 @@ export async function requestVerificationEmail(
   userId: string,
   testSender?: MailSender
 ) {
+  const account = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { emailVerifiedAt: true },
+  })
+
+  if (!account) {
+    return { status: 'NOT_FOUND' } as const
+  }
+
+  if (account.emailVerifiedAt) {
+    return { status: 'ALREADY_VERIFIED' } as const
+  }
+
   let sender: MailSender
 
   try {

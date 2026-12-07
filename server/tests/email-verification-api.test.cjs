@@ -356,6 +356,44 @@ test('Authenticated verification API security', async () => {
 
     assert.equal(other.emailVerifiedAt, null)
 
+    const alreadyVerified = await request(
+      requestPath,
+      account.token,
+      {}
+    )
+
+    expectResponse(
+      alreadyVerified,
+      200,
+      'ALREADY_VERIFIED'
+    )
+
+    expectNoSecrets(alreadyVerified)
+
+    assert.match(
+      alreadyVerified.headers.get('cache-control') || '',
+      /no-store/i
+    )
+
+    assert.equal(
+      await prisma.emailVerificationToken.count({
+        where: { userId: account.id },
+      }),
+      0
+    )
+
+    const unchanged = await prisma.user.findUniqueOrThrow({
+      where: { id: account.id },
+      select: { emailVerifiedAt: true },
+    })
+
+    assert.equal(
+      unchanged.emailVerifiedAt.toISOString(),
+      verified.emailVerifiedAt.toISOString()
+    )
+
+    console.log('PASS: Verified account request succeeds without SMTP')
+
     console.log('PASS: Current user API reflects verification')
     console.log('PASS: Token consumed after verification')
     console.log('PASS: Other account remains unverified')
