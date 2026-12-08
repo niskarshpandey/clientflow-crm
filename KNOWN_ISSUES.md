@@ -16,7 +16,7 @@
 
 ## TEST-002: Final Regression Testing
 - Priority: High
-- Status: Local regression completed
+- Status: Local regression completed; latest results are recorded in the Day 22 section
 - Backend: 2 automated tests passed.
 - Frontend: 3 automated tests passed.
 - Total logged PASS checks: 158.
@@ -82,8 +82,8 @@
 
 ## TODO-004: Test Data Management
 - Priority: Medium
-- Status: Partially completed - isolated test database implemented; full account cleanup pending
-- Task: Use an isolated test database and implement safe test-account cleanup.
+- Status: Completed for current regression suite; process-crash recovery pending
+- Resolution: Isolated database and guarded fixture cleanup implemented. Original database fingerprints verified.
 
 ## TODO-005: Production Deployment
 - Priority: High
@@ -92,7 +92,7 @@
 
 ## TODO-006: Expanded Regression Coverage
 - Priority: Medium
-- Status: Pending
+- Status: Partially completed - 70 automated tests passed on Day 22
 - Task: Expand automated CRUD, account isolation, concurrency and cross-browser coverage.
 
 ## Day 15 Verification Summary
@@ -276,3 +276,113 @@ Full team-based authorization remains pending.
 Current invitation management does not enable invitation
 acceptance. CRM records retain individual ownership restrictions
 until assignment-based authorization is implemented.
+
+## Day 22 - Workspace Management and Email Verification
+
+This section supersedes older milestone status statements where
+the same tasks are explicitly resolved below. Historical verification
+results remain unchanged.
+
+### Resolved
+
+- Workspace creation and management frontend.
+- Workspace renaming and switching workflows.
+- Workspace mutation concurrency controls.
+- Email ownership verification.
+- Secure email verification token lifecycle.
+- Transactional verification email delivery through SMTP.
+- Email verification banner and confirmation frontend.
+- Account-specific cross-tab verification synchronization.
+- Visibility-based synchronization fallback.
+- Millisecond-precision invitation lifetime assertion.
+- Cleanup of identified legacy temporary fixture records.
+- Isolated cleanup across the current browser regression suite.
+
+### Latest Verification
+
+- Backend regression: 41/41 passed.
+- Frontend regression: 29/29 passed.
+- Total automated tests: 70/70 passed.
+- Cross-tab synchronization: 4/4 passed.
+- Frontend production build and ESLint passed.
+- Development and test migrations: 11/11 applied each.
+- All 370 original test records preserved.
+- All 183 original development records reconciled.
+- Three dedicated SMTP fixture records removed.
+- Personal account verification intentionally preserved.
+- Other 50 development accounts remain unverified.
+- Verification token tables are empty.
+- Development and test API health checks passed.
+- Real verification email delivery to Gmail confirmed.
+- Implementation checkpoint: 326b864.
+
+## SECURITY-002: Email Ownership Verification
+
+- Priority: High
+- Status: Resolved and locally regression tested
+- Verification: Secure token issuance, expiration, cooldown, account matching, atomic consumption and replay protection.
+- Existing accounts are not automatically verified.
+- Production transactional email configuration remains pending.
+
+## BUG-005: Stale Email Verification Status Across Tabs
+
+- Priority: Medium
+- Status: Resolved and regression tested
+- Resolution: Account-specific BroadcastChannel notification and backend status refresh.
+- Fallback: Refresh when the browser tab becomes visible.
+- Verification: Same-account synchronization, cross-account isolation, fake-event rejection and fallback behavior.
+- Limitation: Immediate synchronization is limited to supported same-origin browser contexts.
+
+## TODO-007: Secure Invitation Acceptance
+
+- Priority: High
+- Status: Pending
+- Task: Implement authenticated acceptance using verified matching email.
+- Enforce token validity, expiration, single-use acceptance and membership consistency.
+- Define inviter permission revocation policy.
+- Implement invitation email delivery and management UI.
+
+## TODO-008: Team-Based CRM Authorization
+
+- Priority: High
+- Status: Pending
+- Task: Implement workspace-scoped record assignments and role-based CRM authorization.
+- Apply authorization consistently to CRUD, dashboard, search and relationships.
+- Existing individual ownership restrictions remain active.
+
+## TODO-009: Production Email Infrastructure
+
+- Priority: High
+- Status: Pending
+- Task: Configure production sender domain, SPF, DKIM and DMARC.
+- Implement durable delivery processing and controlled retries.
+- Review SMTP quotas, abuse protection and delivery monitoring.
+- Current development SMTP delivery is verified.
+
+## TODO-010: Test Fixture Crash Recovery
+
+- Priority: Medium
+- Status: Pending
+- Task: Recover tracked fixtures after unexpected test process termination.
+- Add dedicated cleanup rollback and failure-path coverage.
+- Current successful regression runs clean up their temporary records.
+
+### Remaining Security and Operational Tasks
+
+- Authenticated invitation API quota exhaustion testing.
+- Dedicated corrupted personal-owner edge-case regression.
+- Review invitation listing side effects and lock contention.
+- Persistent rate-limit storage.
+- Trusted reverse proxy configuration.
+- Workspace creation quotas and abuse protection.
+- Production database least-privilege configuration.
+- Database backup restore rehearsal.
+- Accessibility improvements.
+- Expanded cross-browser and physical-device verification.
+- Production HTTPS, deployment and smoke testing.
+
+### Current Product Boundary
+
+Local workspace management and email verification are operational.
+Invitation acceptance, full shared-team CRM access, AI integration,
+marketing automation and production deployment remain incomplete.
