@@ -96,6 +96,7 @@ async function createFixtureSession() {
   const workspaceIds = new Set()
   const expectedWorkspaces = new Map()
   const userIds = new Set()
+  const expectedInvitations = new Map()
 
   let closed = false
   let cleanupFailure = null
@@ -298,6 +299,64 @@ async function createFixtureSession() {
     assert.equal(result.rowCount, 1)
   }
 
+  async function verifyEmail(account) {
+    ensureOpen()
+    assert(userIds.has(account.id))
+    assert(emails.has(account.email))
+
+    const token = await issueVerificationToken(account)
+
+    const result = await apiRequest(
+      'POST',
+      '/auth/verification/confirm',
+      account.token,
+      { token }
+    )
+
+    assert.equal(result.status, 200)
+    assert.equal(result.body.code, 'EMAIL_VERIFIED')
+
+    const user = await db.query(
+      'SELECT "emailVerifiedAt" FROM "User" WHERE id = $1 AND email = $2',
+      [account.id, account.email]
+    )
+
+    assert.equal(user.rowCount, 1)
+    assert.ok(user.rows[0].emailVerifiedAt)
+
+    return result
+  }
+
+  async function createInvitation(sender, workspaceId, recipient, role = 'USER') {
+    ensureOpen()
+    assert(userIds.has(sender.id))
+    assert(emails.has(sender.email))
+    assert(userIds.has(recipient.id))
+    assert(emails.has(recipient.email))
+    assert(workspaceIds.has(workspaceId))
+    assert(['USER', 'SUB_ADMIN'].includes(role))
+
+    const identity = await db.query(
+      'SELECT id FROM "User" WHERE id = $1 AND email = $2',
+      [recipient.id, recipient.email]
+    )
+
+    assert.equal(identity.rowCount, 1)
+
+    const key = JSON.stringify([
+      workspaceId, sender.id, recipient.email, role
+    ])
+
+    expectedInvitations.set(key, recipient.id)
+
+    return apiRequest(
+      'POST',
+      '/workspaces/' + workspaceId + '/invitations',
+      sender.token,
+      { email: recipient.email, role }
+    )
+  }
+
   async function cleanup() {
     if (cleanupFailure) throw cleanupFailure
     if (cleanupCompleted) return
@@ -425,18 +484,64 @@ async function createFixtureSession() {
         )
       }
 
-      const unexpectedInvitations = await db.query(`
-        SELECT id
+      const invitations = await db.query(`
+        SELECT id, "workspaceId", "invitedById",
+               "acceptedById", email, role
         FROM "WorkspaceInvitation"
         WHERE "workspaceId" = ANY($1::text[])
-        LIMIT 1
-      `, [workspaces])
+           OR "invitedById" = ANY($2::text[])
+           OR "acceptedById" = ANY($2::text[])
+           OR email = ANY($3::text[])
+        FOR UPDATE
+      `, [workspaces, ids, [...emails]])
+
+      const invitationIds = []
+
+      for (const invitation of invitations.rows) {
+        assert.ok(workspaceIds.has(invitation.workspaceId),
+          'Unexpected invitation workspace')
+
+        assert.ok(ids.includes(invitation.invitedById),
+          'Unexpected invitation sender')
+
+        assert.ok(emails.has(invitation.email),
+          'Unexpected invitation recipient')
+
+        const key = JSON.stringify([
+          invitation.workspaceId,
+          invitation.invitedById,
+          invitation.email,
+          invitation.role
+        ])
+
+        assert.ok(expectedInvitations.has(key),
+          'Untracked invitation; cleanup aborted')
+
+        if (invitation.acceptedById !== null) {
+          assert.equal(
+            invitation.acceptedById,
+            expectedInvitations.get(key),
+            'Unexpected invitation acceptance identity'
+          )
+
+          assert.ok(ids.includes(invitation.acceptedById))
+        }
+
+        invitationIds.push(invitation.id)
+      }
+
+      const deletedInvitations = await db.query(`
+        DELETE FROM "WorkspaceInvitation"
+        WHERE id = ANY($1::text[])
+        RETURNING id
+      `, [invitationIds])
 
       assert.equal(
-        unexpectedInvitations.rowCount,
-        0,
-        'Unexpected invitations detected; cleanup aborted'
+        deletedInvitations.rowCount,
+        invitationIds.length
       )
+
+      console.log('PASS: Tracked invitations removed: ' + invitationIds.length)
 
       await db.query(`
         DELETE FROM "WorkspaceMember"
@@ -520,6 +625,8 @@ async function createFixtureSession() {
     addMember,
     issueVerificationToken,
     expireVerificationToken,
+    verifyEmail,
+    createInvitation,
     cleanup
   }
 }

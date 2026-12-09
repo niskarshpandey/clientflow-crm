@@ -113,6 +113,47 @@ export async function manageMember(
       return { status: 'PERSONAL_OWNER' } as const
     }
 
+    // Permanently revoke pending invitations when the
+    // sender loses invitation-management permission.
+    const losesInvitePermission =
+      hasPermission(target.role, PERMISSIONS.MEMBERS_INVITE) &&
+      (
+        action.type === 'REMOVE' ||
+        (
+          action.type === 'UPDATE_ROLE' &&
+          !hasPermission(
+            action.input.role,
+            PERMISSIONS.MEMBERS_INVITE
+          )
+        )
+      )
+
+    if (losesInvitePermission) {
+      const now = new Date()
+
+      await tx.workspaceInvitation.updateMany({
+        where: {
+          workspaceId,
+          invitedById: target.userId,
+          status: 'PENDING',
+          expiresAt: { lte: now }
+        },
+        data: { status: 'EXPIRED' }
+      })
+
+      await tx.workspaceInvitation.updateMany({
+        where: {
+          workspaceId,
+          invitedById: target.userId,
+          status: 'PENDING'
+        },
+        data: {
+          status: 'CANCELLED',
+          cancelledAt: now
+        }
+      })
+    }
+
     if (action.type === 'UPDATE_ROLE') {
       const member = await tx.workspaceMember.update({
         where: { id: target.id },

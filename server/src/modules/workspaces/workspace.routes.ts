@@ -13,6 +13,8 @@ import * as controller from './workspace.controller'
 import * as teamController from './team.controller'
 import * as membershipController from './membership.controller'
 import * as invitationController from './invitation.controller'
+import { confirmInvitation } from './invitation-acceptance.controller'
+import { invitationAcceptanceLimiter } from '../../middlewares/invitation-acceptance-rate-limit.middleware'
 import {
   requireInvitationRateLimitContext,
   invitationUserLimiter,
@@ -22,6 +24,12 @@ import {
 const router = Router()
 
 router.use(authenticate)
+
+router.post(
+  '/invitations/accept',
+  invitationAcceptanceLimiter,
+  confirmInvitation
+)
 
 router.get('/', controller.list)
 
