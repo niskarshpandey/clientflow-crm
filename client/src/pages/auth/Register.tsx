@@ -1,6 +1,7 @@
-﻿import { useState } from 'react'
+import { getPendingInvitationToken } from '../../utils/invitation-link'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { ArrowRight, AlertCircle, LoaderCircle } from 'lucide-react'
 import AuthLayout from '../../components/auth/AuthLayout'
 import AuthInput from '../../components/auth/AuthInput'
@@ -9,6 +10,16 @@ import { useAuth } from '../../hooks/useAuth'
 export default function Register() {
   const { register, isAuthenticated, isLoading } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+
+  const returnTo =
+    location.state?.returnTo === '/accept-invitation'
+      ? '/accept-invitation'
+      : location.state?.returnTo === '/verify-email'
+        ? '/verify-email'
+        : getPendingInvitationToken()
+          ? '/accept-invitation'
+          : '/dashboard'
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -52,7 +63,7 @@ export default function Register() {
 
       navigate('/login', {
         replace: true,
-        state: { registered: true }
+        state: { registered: true, returnTo }
       })
     } catch (err) {
       setError(
@@ -72,7 +83,7 @@ export default function Register() {
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />
+    return <Navigate to={returnTo} replace />
   }
 
   return (
@@ -164,6 +175,7 @@ export default function Register() {
         Already have an account?{' '}
         <Link
           to="/login"
+          state={{ returnTo }}
           className="font-semibold text-blue-600 hover:underline"
         >
           Sign in

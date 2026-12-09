@@ -1,3 +1,4 @@
+import { getPendingInvitationToken } from '../../utils/invitation-link'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useLocation } from 'react-router-dom'
@@ -12,9 +13,13 @@ export default function Login() {
   const location = useLocation()
 
   const returnTo =
-    location.state?.returnTo === '/verify-email'
-      ? '/verify-email'
-      : '/dashboard'
+    location.state?.returnTo === '/accept-invitation'
+      ? '/accept-invitation'
+      : location.state?.returnTo === '/verify-email'
+        ? '/verify-email'
+        : getPendingInvitationToken()
+          ? '/accept-invitation'
+          : '/dashboard'
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -122,6 +127,7 @@ export default function Login() {
         Don't have an account?{' '}
         <Link
           to="/register"
+          state={{ returnTo }}
           className="font-semibold text-blue-600 hover:underline"
         >
           Create an account

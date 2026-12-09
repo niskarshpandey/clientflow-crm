@@ -19,6 +19,7 @@ const navigation = [
   { name: 'Projects', path: '/projects', icon: FolderKanban },
   { name: 'Tasks', path: '/tasks', icon: ClipboardList },
   { name: 'Workspaces', path: '/workspaces', icon: Building2 },
+  { name: 'Team', path: '/team', icon: Users },
   { name: 'Settings', path: '/settings', icon: Settings },
 ]
 

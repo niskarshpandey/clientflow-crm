@@ -1,3 +1,4 @@
+import { getPendingInvitationToken } from '../../utils/invitation-link'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -131,6 +132,7 @@ function VerificationSession() {
   }
 
   const verified = completed || Boolean(user?.emailVerifiedAt)
+  const hasInvitation = Boolean(getPendingInvitationToken())
 
   return (
     <main className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
@@ -164,6 +166,13 @@ function VerificationSession() {
         </div>
       )}
 
+      {verified && !hasInvitation && (
+        <p className="mt-4 rounded-xl bg-blue-50 p-4 text-sm text-blue-700">
+          Joining a team? Return to your original invitation tab
+          or reopen the workspace invitation email to finish joining.
+        </p>
+      )}
+
       {notice && (
         <p role="status" className="mt-4 text-sm text-slate-600">
           {notice}
@@ -173,11 +182,11 @@ function VerificationSession() {
       <div className="mt-6 space-y-3">
         {verified ? (
           <Link
-            to="/dashboard"
+            to={verified && hasInvitation ? '/accept-invitation' : '/dashboard'}
             onClick={discardLink}
             className="block rounded-xl bg-blue-600 px-4 py-3 text-center text-sm font-semibold text-white hover:bg-blue-700"
           >
-            Continue to dashboard
+            {hasInvitation ? 'Continue to invitation' : 'Continue to dashboard'}
           </Link>
         ) : !user || !token ? (
           <Link
@@ -205,7 +214,7 @@ function VerificationSession() {
 
         {!verified && (
           <Link
-            to="/dashboard"
+            to={verified && hasInvitation ? '/accept-invitation' : '/dashboard'}
             onClick={discardLink}
             className="block py-2 text-center text-sm font-medium text-slate-600 hover:text-blue-600"
           >

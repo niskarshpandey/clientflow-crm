@@ -1,3 +1,5 @@
+import Team from './pages/Team'
+import AcceptInvitation from './pages/auth/AcceptInvitation'
 import EmailVerificationBanner from './components/auth/EmailVerificationBanner'
 import VerifyEmail from './pages/auth/VerifyEmail'
 import Workspaces from './pages/Workspaces'
@@ -28,6 +30,7 @@ function App() {
     <BrowserRouter>
       <AuthProvider>
         <Routes>
+          <Route path="/accept-invitation" element={<AcceptInvitation />} />
           <Route path="/login" element={<Login />} />
           <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/register" element={<Register />} />
@@ -57,6 +60,8 @@ function App() {
                 path="workspaces"
                 element={<Workspaces />}
               />
+
+              <Route path="team" element={<Team />} />
 
               <Route
                 path="leads"

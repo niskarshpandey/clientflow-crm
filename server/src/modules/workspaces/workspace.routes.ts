@@ -13,6 +13,7 @@ import * as controller from './workspace.controller'
 import * as teamController from './team.controller'
 import * as membershipController from './membership.controller'
 import * as invitationController from './invitation.controller'
+import { sendInvitation } from './invitation-delivery.controller'
 import { confirmInvitation } from './invitation-acceptance.controller'
 import { invitationAcceptanceLimiter } from '../../middlewares/invitation-acceptance-rate-limit.middleware'
 import {
@@ -85,6 +86,16 @@ router.post(
   invitationUserLimiter,
   invitationWorkspaceLimiter,
   invitationController.createInvitation
+)
+
+router.post(
+  '/:id/invitations/email',
+  requireWorkspaceMembership,
+  requirePermission(PERMISSIONS.MEMBERS_INVITE),
+  requireInvitationRateLimitContext,
+  invitationUserLimiter,
+  invitationWorkspaceLimiter,
+  sendInvitation
 )
 
 router.get(

@@ -49,9 +49,9 @@ export async function manageInvitation(
 ) {
   return prisma.$transaction(async tx => {
     const locked = await tx.$queryRaw<
-      { id: string; slug: string }[]
+      { id: string; slug: string; name: string }[]
     >`
-      SELECT id, slug
+      SELECT id, slug, name
       FROM "Workspace"
       WHERE id = ${workspaceId}
       FOR UPDATE
@@ -193,6 +193,7 @@ export async function manageInvitation(
       return {
         status: 'CREATED',
         data: invitation,
+        workspaceName: locked[0].name,
         token
       } as const
     }
