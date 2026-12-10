@@ -20,6 +20,10 @@ const expected = {
     'members:read',
     'crm:read-assigned',
     'crm:create',
+    'contacts:convert',
+    'contacts:create',
+    'contacts:read-own',
+    'contacts:update-own',
     'crm:update-assigned',
     'assignments:manage-scoped',
     'task:update-assigned-status'

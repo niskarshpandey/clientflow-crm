@@ -1,3 +1,4 @@
+import { useContactAccess } from './hooks/useWorkspace'
 import Team from './pages/Team'
 import AcceptInvitation from './pages/auth/AcceptInvitation'
 import EmailVerificationBanner from './components/auth/EmailVerificationBanner'
@@ -11,6 +12,7 @@ import Leads from './pages/leads/Leads'
 import {
   BrowserRouter,
   Routes,
+  Outlet,
   Route,
   Navigate
 } from 'react-router-dom'
@@ -24,6 +26,11 @@ import { AuthProvider } from './context/AuthProvider'
 import { WorkspaceProvider } from './context/WorkspaceProvider'
 
 
+
+function ContactRoutes() {
+  const { canManage } = useContactAccess()
+  return canManage ? <Outlet /> : <Navigate to="/dashboard" replace />
+}
 
 function App() {
   return (
@@ -63,15 +70,10 @@ function App() {
 
               <Route path="team" element={<Team />} />
 
-              <Route
-                path="leads"
-                element={<Leads />}
-              />
-
-              <Route
-                path="clients"
-                element={<Clients />}
-              />
+              <Route element={<ContactRoutes />}>
+                <Route path="leads" element={<Leads />} />
+                <Route path="clients" element={<Clients />} />
+              </Route>
 
               <Route
                 path="projects"

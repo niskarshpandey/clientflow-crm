@@ -1,3 +1,4 @@
+import { useContactAccess } from '../../hooks/useWorkspace'
 import { Building2 } from 'lucide-react'
 import {
   LayoutDashboard,
@@ -32,6 +33,7 @@ export default function Sidebar({
   mobile = false,
   onClose,
 }: SidebarProps) {
+  const { canManage } = useContactAccess()
   return (
     <aside
       className={`flex w-64 max-w-full flex-col border-r border-slate-200 bg-white p-5 ${
@@ -71,6 +73,7 @@ export default function Sidebar({
         className="flex flex-1 flex-col gap-2"
       >
         {navigation.map(item => {
+          if (!canManage && (item.path === '/leads' || item.path === '/clients')) return null
           const Icon = item.icon
 
           return (

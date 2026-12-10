@@ -1,3 +1,4 @@
+import { useWorkspace } from '../../hooks/useWorkspace'
 import { useWorkspaceId } from '../../hooks/useWorkspace'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -39,6 +40,8 @@ export default function ProjectForm({
   onClose,
   onSave
 }: Props) {
+  const { activeWorkspace } = useWorkspace()
+  const financial = activeWorkspace?.role === 'ADMIN'
   const workspaceId = useWorkspaceId()
   const [name, setName] = useState(project?.name ?? '')
   const [description, setDescription] = useState(
@@ -157,13 +160,13 @@ export default function ProjectForm({
       return
     }
 
-    if (
+    if (financial && (
       budget.trim() === '' ||
       !Number.isFinite(amount) ||
       amount < 0 ||
       amount > 9999999999.99 ||
       !/^\d+(\.\d{1,2})?$/.test(budget.trim())
-    ) {
+    )) {
       setError('Enter a valid budget with up to two decimal places')
       return
     }
@@ -179,7 +182,7 @@ export default function ProjectForm({
       clientId,
       status,
       priority,
-      budget: amount,
+      ...(financial ? { budget: amount } : {}),
       startDate: startDate
         ? new Date(startDate + 'T00:00:00Z').toISOString()
         : null,
@@ -360,7 +363,8 @@ export default function ProjectForm({
               </label>
             </div>
 
-            <label className="block space-y-2">
+            {financial && (
+<label className="block space-y-2">
               <span className="text-sm font-medium text-slate-700">
                 Budget (INR)
               </span>
@@ -375,6 +379,7 @@ export default function ProjectForm({
                 className={inputClass}
               />
             </label>
+)}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block space-y-2">

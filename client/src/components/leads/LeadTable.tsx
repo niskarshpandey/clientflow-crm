@@ -1,3 +1,5 @@
+import { useContactAccess } from '../../hooks/useWorkspace'
+import { useWorkspace } from '../../hooks/useWorkspace'
 import { Pencil, Trash2, Users, UserCheck } from 'lucide-react'
 
 import type { Lead } from '../../types/lead'
@@ -26,6 +28,9 @@ export default function LeadTable({
   onDelete,
   onConvert
 }: Props) {
+  const { canDelete } = useContactAccess()
+  const { activeWorkspace } = useWorkspace()
+  const financial = activeWorkspace?.role === 'ADMIN'
   if (leads.length === 0) {
     return (
       <div className="flex flex-col items-center rounded-xl border border-dashed border-slate-300 bg-white py-16">
@@ -43,7 +48,7 @@ export default function LeadTable({
       <table className="w-full min-w-[850px] text-left text-sm">
         <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
           <tr>
-            {['Lead', 'Company', 'Status', 'Priority', 'Deal Value', 'Source', 'Actions'].map(heading => (
+            {['Lead', 'Company', 'Status', 'Priority', ...(financial ? ['Deal Value'] : []), 'Source', 'Actions'].map(heading => (
               <th key={heading} className="px-5 py-4 font-semibold">
                 {heading}
               </th>
@@ -83,9 +88,11 @@ export default function LeadTable({
                 <LeadPriorityBadge priority={lead.priority} />
               </td>
 
-              <td className="whitespace-nowrap px-5 py-4 font-semibold text-slate-900">
+              {financial && (
+<td className="whitespace-nowrap px-5 py-4 font-semibold text-slate-900">
                 {currency.format(Number(lead.value))}
               </td>
+)}
 
               <td className="px-5 py-4 text-slate-600">
                 {lead.source || '-'}
@@ -115,15 +122,17 @@ export default function LeadTable({
                     <Pencil size={17} />
                   </button>
 
-                  <button
-                    type="button"
-                    title="Delete lead"
-                    aria-label={`Delete ${lead.name}`}
-                    onClick={() => onDelete(lead)}
-                    className="rounded-lg p-2 text-slate-500 hover:bg-red-50 hover:text-red-600"
-                  >
-                    <Trash2 size={17} />
-                  </button>
+                  {canDelete && (
+                    <button
+                      type="button"
+                      title="Delete lead"
+                      aria-label={`Delete ${lead.name}`}
+                      onClick={() => onDelete(lead)}
+                      className="rounded-lg p-2 text-slate-500 hover:bg-red-50 hover:text-red-600"
+                    >
+                      <Trash2 size={17} />
+                    </button>
+                  )}
                 </div>
               </td>
             </tr>

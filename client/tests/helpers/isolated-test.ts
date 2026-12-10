@@ -16,6 +16,9 @@ type FixtureSession = {
     label: string,
     name?: string
   ) => Promise<Account>
+  createWorkspace: (owner: Account, name: string) => Promise<{ id: string }>
+  addMember: (workspaceId: string, userId: string, role: 'SUB_ADMIN' | 'USER') => Promise<string>
+  verifyEmail: (account: Account) => Promise<unknown>
   issueVerificationToken: (account: Account) => Promise<string>
   cleanup: () => Promise<void>
 }

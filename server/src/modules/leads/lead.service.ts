@@ -1,4 +1,8 @@
-﻿import { prisma } from '../../config/prisma'
+import { canReadFinancial, canWriteFinancial, redactFinancial } from '../rbac/financial-access'
+import { resolveCrmAccess } from '../rbac/crm-access'
+import { resolveContactScope, type ContactOperation } from '../rbac/contact-access'
+import { CrmAccessError } from '../rbac/crm-access'
+import { prisma } from '../../config/prisma'
 import type { Prisma } from '../../generated/prisma/client'
 
 import type {
@@ -16,16 +20,44 @@ export class LeadError extends Error {
   }
 }
 
+
+async function contactScope(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  workspaceId: string,
+  operation: ContactOperation
+) {
+  try {
+    return await resolveContactScope(
+      tx, userId, workspaceId, operation
+    )
+  } catch (error) {
+    if (error instanceof CrmAccessError) {
+      throw new LeadError(403, error.message)
+    }
+    throw error
+  }
+}
+
 export async function createLead(
   ownerId: string,
   workspaceId: string,
   data: CreateLeadInput
 ) {
-  return prisma.lead.create({
-    data: {
-      ...data,
-      ownerId, workspaceId
-    }
+  return prisma.$transaction(async tx => {
+    await contactScope(tx, ownerId, workspaceId, 'create')
+    const access = await resolveCrmAccess(tx, ownerId, workspaceId)
+    if (data.value !== undefined && !canWriteFinancial(access.role)) throw new LeadError(403, 'Financial write forbidden')
+
+    const created = await tx.lead.create({
+        data: {
+          ...data,
+          ownerId, workspaceId
+        }
+      })
+    return redactFinancial(created, 'value', canReadFinancial(access.role))
+  }, {
+    isolationLevel: 'ReadCommitted'
   })
 }
 
@@ -34,52 +66,59 @@ export async function getLeads(
   workspaceId: string,
   query: LeadQueryInput
 ) {
-  const { search, status, priority, page, limit } = query
+  return prisma.$transaction(async tx => {
+    const scope = await contactScope(tx, ownerId, workspaceId, 'read')
+    const access = await resolveCrmAccess(tx, ownerId, workspaceId)
 
-  const where: Prisma.LeadWhereInput = {
-    ownerId, workspaceId
-  }
+    const { search, status, priority, page, limit } = query
 
-  if (status) {
-    where.status = status
-  }
+      const where: Prisma.LeadWhereInput = {
+        ...scope
+      }
 
-  if (priority) {
-    where.priority = priority
-  }
+      if (status) {
+        where.status = status
+      }
 
-  if (search) {
-    where.OR = [
-      { name: { contains: search, mode: 'insensitive' } },
-      { email: { contains: search, mode: 'insensitive' } },
-      { company: { contains: search, mode: 'insensitive' } },
-      { phone: { contains: search, mode: 'insensitive' } }
-    ]
-  }
+      if (priority) {
+        where.priority = priority
+      }
 
-  const [leads, total] = await prisma.$transaction([
-    prisma.lead.findMany({
-      where,
-      skip: (page - 1) * limit,
-      take: limit,
-      orderBy: [
-        { createdAt: 'desc' },
-        { id: 'desc' }
-      ]
-    }),
+      if (search) {
+        where.OR = [
+          { name: { contains: search, mode: 'insensitive' } },
+          { email: { contains: search, mode: 'insensitive' } },
+          { company: { contains: search, mode: 'insensitive' } },
+          { phone: { contains: search, mode: 'insensitive' } }
+        ]
+      }
 
-    prisma.lead.count({ where })
-  ])
+      const [leads, total] = await Promise.all([
+        tx.lead.findMany({
+          where,
+          skip: (page - 1) * limit,
+          take: limit,
+          orderBy: [
+            { createdAt: 'desc' },
+            { id: 'desc' }
+          ]
+        }),
 
-  return {
-    leads,
-    pagination: {
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit)
-    }
-  }
+        tx.lead.count({ where })
+      ])
+
+      return {
+        leads: leads.map(record => redactFinancial(record, 'value', canReadFinancial(access.role))),
+        pagination: {
+          total,
+          page,
+          limit,
+          totalPages: Math.ceil(total / limit)
+        }
+      }
+  }, {
+    isolationLevel: 'RepeatableRead'
+  })
 }
 
 export async function getLeadById(
@@ -87,18 +126,25 @@ export async function getLeadById(
   workspaceId: string,
   id: string
 ) {
-  const lead = await prisma.lead.findFirst({
-    where: {
-      id,
-      ownerId, workspaceId
-    }
+  return prisma.$transaction(async tx => {
+    const scope = await contactScope(tx, ownerId, workspaceId, 'read')
+    const access = await resolveCrmAccess(tx, ownerId, workspaceId)
+
+    const lead = await tx.lead.findFirst({
+        where: {
+          id,
+          ...scope
+        }
+      })
+
+      if (!lead) {
+        throw new LeadError(404, 'Lead not found')
+      }
+
+      return redactFinancial(lead, 'value', canReadFinancial(access.role))
+  }, {
+    isolationLevel: 'RepeatableRead'
   })
-
-  if (!lead) {
-    throw new LeadError(404, 'Lead not found')
-  }
-
-  return lead
 }
 
 export async function updateLead(
@@ -107,26 +153,35 @@ export async function updateLead(
   id: string,
   data: UpdateLeadInput
 ) {
-  try {
-    return await prisma.lead.update({
-      where: {
-        id,
-        ownerId, workspaceId
-      },
-      data
-    })
-  } catch (error) {
-    if (
-      typeof error === 'object' &&
-      error !== null &&
-      'code' in error &&
-      error.code === 'P2025'
-    ) {
-      throw new LeadError(404, 'Lead not found')
-    }
+  return prisma.$transaction(async tx => {
+    const scope = await contactScope(tx, ownerId, workspaceId, 'update')
+    const access = await resolveCrmAccess(tx, ownerId, workspaceId)
+    if (data.value !== undefined && !canWriteFinancial(access.role)) throw new LeadError(403, 'Financial write forbidden')
 
-    throw error
-  }
+    try {
+        const updated = await tx.lead.update({
+          where: {
+            id,
+            ...scope
+          },
+          data
+        })
+        return redactFinancial(updated, 'value', canReadFinancial(access.role))
+      } catch (error) {
+        if (
+          typeof error === 'object' &&
+          error !== null &&
+          'code' in error &&
+          error.code === 'P2025'
+        ) {
+          throw new LeadError(404, 'Lead not found')
+        }
+
+        throw error
+      }
+  }, {
+    isolationLevel: 'ReadCommitted'
+  })
 }
 
 export async function deleteLead(
@@ -134,14 +189,20 @@ export async function deleteLead(
   workspaceId: string,
   id: string
 ) {
-  const result = await prisma.lead.deleteMany({
-    where: {
-      id,
-      ownerId, workspaceId
-    }
-  })
+  return prisma.$transaction(async tx => {
+    const scope = await contactScope(tx, ownerId, workspaceId, 'delete')
 
-  if (result.count === 0) {
-    throw new LeadError(404, 'Lead not found')
-  }
+    const result = await tx.lead.deleteMany({
+        where: {
+          id,
+          ...scope
+        }
+      })
+
+      if (result.count === 0) {
+        throw new LeadError(404, 'Lead not found')
+      }
+  }, {
+    isolationLevel: 'ReadCommitted'
+  })
 }

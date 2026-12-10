@@ -140,8 +140,8 @@ export default function DashboardLayout() {
           <div className="flex shrink-0 items-center gap-1 sm:gap-4">
             {workspaceReady && activeWorkspace && (
               <>
-                <GlobalSearch key={`search-${activeWorkspace.id}`} />
-                <Notifications key={`notifications-${activeWorkspace.id}`} />
+                <GlobalSearch key={`search-${activeWorkspace.id}:${activeWorkspace.role}`} />
+                <Notifications key={`notifications-${activeWorkspace.id}:${activeWorkspace.role}`} />
               </>
             )}
 
@@ -178,7 +178,7 @@ export default function DashboardLayout() {
 
         <main className="min-w-0 p-3 sm:p-6 lg:p-8">
           {workspaceReady && activeWorkspace ? (
-            <Outlet key={activeWorkspace.id} />
+            <Outlet key={`${activeWorkspace.id}:${activeWorkspace.role}`} />
           ) : (
             <section
               aria-busy={isLoading || isSwitching}

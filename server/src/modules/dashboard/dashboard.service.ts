@@ -1,8 +1,17 @@
-﻿import { prisma } from '../../config/prisma'
+import { resolveCrmAccess, projectReadScope, taskReadScope } from '../rbac/crm-access'
+import { hasPermission, PERMISSIONS } from '../rbac/permissions'
+import { canReadFinancial, redactFinancial } from '../rbac/financial-access'
+import { prisma } from '../../config/prisma'
 
 import { Prisma } from '../../generated/prisma/client'
 
 export async function getDashboardOverview(ownerId: string, workspaceId: string) {
+  return prisma.$transaction(async tx => {
+  const access = await resolveCrmAccess(tx, ownerId, workspaceId)
+  const financial = canReadFinancial(access.role)
+  const contacts = hasPermission(access.role, PERMISSIONS.CONTACTS_READ_ALL) ? { workspaceId } : hasPermission(access.role, PERMISSIONS.CONTACTS_READ_OWN) ? { workspaceId, ownerId } : { workspaceId, id: { in: [] as string[] } }
+  const projects = projectReadScope(access)
+  const tasks = taskReadScope(access)
   const now = new Date()
 
   const today = new Date(now)
@@ -38,61 +47,55 @@ export async function getDashboardOverview(ownerId: string, workspaceId: string)
     recentTasks,
     upcomingProjects,
     upcomingTasks
-  ] = await prisma.$transaction([
-    prisma.lead.count({
-      where: { ownerId, workspaceId }
+  ] = await Promise.all([
+    tx.lead.count({
+      where: { ...contacts }
     }),
 
-    prisma.lead.count({
-      where: {
-        ownerId, workspaceId,
+    tx.lead.count({
+      where: { ...contacts,
         status: 'WON'
       }
     }),
 
-    prisma.lead.count({
-      where: {
-        ownerId, workspaceId,
+    tx.lead.count({
+      where: { ...contacts,
         status: 'LOST'
       }
     }),
 
-    prisma.client.count({
-      where: { ownerId, workspaceId }
+    tx.client.count({
+      where: { ...contacts }
     }),
 
-    prisma.client.count({
-      where: {
-        ownerId, workspaceId,
+    tx.client.count({
+      where: { ...contacts,
         status: 'ACTIVE'
       }
     }),
 
-    prisma.project.count({
-      where: { ownerId, workspaceId }
+    tx.project.count({
+      where: { ...projects }
     }),
 
-    prisma.project.count({
-      where: {
-        ownerId, workspaceId,
+    tx.project.count({
+      where: { ...projects,
         status: 'IN_PROGRESS'
       }
     }),
 
-    prisma.task.count({
-      where: { ownerId, workspaceId }
+    tx.task.count({
+      where: { ...tasks }
     }),
 
-    prisma.task.count({
-      where: {
-        ownerId, workspaceId,
+    tx.task.count({
+      where: { ...tasks,
         status: 'COMPLETED'
       }
     }),
 
-    prisma.task.count({
-      where: {
-        ownerId, workspaceId,
+    tx.task.count({
+      where: { ...tasks,
         dueDate: {
           lt: today
         },
@@ -102,9 +105,8 @@ export async function getDashboardOverview(ownerId: string, workspaceId: string)
       }
     }),
 
-    prisma.lead.aggregate({
-      where: {
-        ownerId, workspaceId,
+    financial ? tx.lead.aggregate({
+      where: { ...contacts,
         status: {
           notIn: ['WON', 'LOST']
         }
@@ -112,21 +114,19 @@ export async function getDashboardOverview(ownerId: string, workspaceId: string)
       _sum: {
         value: true
       }
-    }),
+    }) : Promise.resolve({ _sum: { value: null } }),
 
-    prisma.lead.aggregate({
-      where: {
-        ownerId, workspaceId,
+    financial ? tx.lead.aggregate({
+      where: { ...contacts,
         status: 'WON'
       },
       _sum: {
         value: true
       }
-    }),
+    }) : Promise.resolve({ _sum: { value: null } }),
 
-    prisma.project.aggregate({
-      where: {
-        ownerId, workspaceId,
+    financial ? tx.project.aggregate({
+      where: { ...projects,
         status: {
           not: 'CANCELLED'
         }
@@ -134,42 +134,42 @@ export async function getDashboardOverview(ownerId: string, workspaceId: string)
       _sum: {
         budget: true
       }
-    }),
+    }) : Promise.resolve({ _sum: { budget: null } }),
 
-    prisma.lead.groupBy({
+    tx.lead.groupBy({
       by: ['status'],
-      where: { ownerId, workspaceId },
+      where: { ...contacts },
       _count: {
         _all: true
       }
     }),
 
-    prisma.client.groupBy({
+    tx.client.groupBy({
       by: ['status'],
-      where: { ownerId, workspaceId },
+      where: { ...contacts },
       _count: {
         _all: true
       }
     }),
 
-    prisma.project.groupBy({
+    tx.project.groupBy({
       by: ['status'],
-      where: { ownerId, workspaceId },
+      where: { ...projects },
       _count: {
         _all: true
       }
     }),
 
-    prisma.task.groupBy({
+    tx.task.groupBy({
       by: ['status'],
-      where: { ownerId, workspaceId },
+      where: { ...tasks },
       _count: {
         _all: true
       }
     }),
 
-    prisma.lead.findMany({
-      where: { ownerId, workspaceId },
+    tx.lead.findMany({
+      where: { ...contacts },
       orderBy: [
         { createdAt: 'desc' },
         { id: 'desc' }
@@ -186,8 +186,8 @@ export async function getDashboardOverview(ownerId: string, workspaceId: string)
       }
     }),
 
-    prisma.project.findMany({
-      where: { ownerId, workspaceId },
+    tx.project.findMany({
+      where: { ...projects },
       orderBy: [
         { createdAt: 'desc' },
         { id: 'desc' }
@@ -210,8 +210,8 @@ export async function getDashboardOverview(ownerId: string, workspaceId: string)
       }
     }),
 
-    prisma.task.findMany({
-      where: { ownerId, workspaceId },
+    tx.task.findMany({
+      where: { ...tasks },
       orderBy: [
         { createdAt: 'desc' },
         { id: 'desc' }
@@ -233,9 +233,8 @@ export async function getDashboardOverview(ownerId: string, workspaceId: string)
       }
     }),
 
-    prisma.project.findMany({
-      where: {
-        ownerId, workspaceId,
+    tx.project.findMany({
+      where: { ...projects,
         status: {
           notIn: ['COMPLETED', 'CANCELLED']
         },
@@ -258,9 +257,8 @@ export async function getDashboardOverview(ownerId: string, workspaceId: string)
       }
     }),
 
-    prisma.task.findMany({
-      where: {
-        ownerId, workspaceId,
+    tx.task.findMany({
+      where: { ...tasks,
         status: {
           notIn: ['COMPLETED', 'CANCELLED']
         },
@@ -288,10 +286,7 @@ export async function getDashboardOverview(ownerId: string, workspaceId: string)
         }
       }
     })
-  ], {
-    isolationLevel:
-      Prisma.TransactionIsolationLevel.RepeatableRead
-  })
+  ])
 
   const cancelledTasks =
     taskDistribution.find(
@@ -328,14 +323,11 @@ export async function getDashboardOverview(ownerId: string, workspaceId: string)
       leadConversionRate,
       taskCompletionRate,
 
-      openPipelineValue:
-        openPipeline._sum.value?.toString() ?? '0',
-
-      wonLeadValue:
-        wonPipeline._sum.value?.toString() ?? '0',
-
-      totalProjectBudget:
-        projectBudget._sum.budget?.toString() ?? '0'
+      ...(financial ? {
+        openPipelineValue: openPipeline._sum.value?.toString() ?? '0',
+        wonLeadValue: wonPipeline._sum.value?.toString() ?? '0',
+        totalProjectBudget: projectBudget._sum.budget?.toString() ?? '0'
+      } : {})
     },
 
     distributions: {
@@ -361,8 +353,8 @@ export async function getDashboardOverview(ownerId: string, workspaceId: string)
     },
 
     recent: {
-      leads: recentLeads,
-      projects: recentProjects,
+      leads: recentLeads.map(record => redactFinancial(record, 'value', financial)),
+      projects: recentProjects.map(record => redactFinancial(record, 'budget', financial)),
       tasks: recentTasks
     },
 
@@ -371,4 +363,5 @@ export async function getDashboardOverview(ownerId: string, workspaceId: string)
       tasks: upcomingTasks
     }
   }
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead })
 }

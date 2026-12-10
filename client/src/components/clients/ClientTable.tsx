@@ -1,4 +1,5 @@
-﻿import { Users, Eye, Pencil, Trash2 } from 'lucide-react'
+import { useContactAccess } from '../../hooks/useWorkspace'
+import { Users, Eye, Pencil, Trash2 } from 'lucide-react'
 import type { Client } from '../../types/client'
 import ClientStatusBadge from './ClientStatusBadge'
 
@@ -15,6 +16,7 @@ export default function ClientTable({
   onEdit,
   onDelete
 }: Props) {
+  const { canDelete } = useContactAccess()
   if (clients.length === 0) {
     return (
       <div className="flex flex-col items-center px-6 py-16 text-center">
@@ -117,15 +119,17 @@ export default function ClientTable({
                     <Pencil size={17} />
                   </button>
 
-                  <button
-                    type="button"
-                    title="Delete client"
-                    aria-label={`Delete ${client.name}`}
-                    onClick={() => onDelete(client)}
-                    className="rounded-lg p-2 text-slate-500 hover:bg-red-50 hover:text-red-600"
-                  >
-                    <Trash2 size={17} />
-                  </button>
+                  {canDelete && (
+                    <button
+                      type="button"
+                      title="Delete client"
+                      aria-label={`Delete ${client.name}`}
+                      onClick={() => onDelete(client)}
+                      className="rounded-lg p-2 text-slate-500 hover:bg-red-50 hover:text-red-600"
+                    >
+                      <Trash2 size={17} />
+                    </button>
+                  )}
                 </div>
               </td>
             </tr>

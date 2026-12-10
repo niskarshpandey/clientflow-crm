@@ -1,4 +1,5 @@
-﻿import { Link } from 'react-router-dom'
+import { useWorkspace } from '../../hooks/useWorkspace'
+import { Link } from 'react-router-dom'
 
 import type { ReactNode } from 'react'
 
@@ -98,10 +99,13 @@ function EmptyState({ message }: { message: string }) {
 export default function DashboardRecent({
   recent
 }: Props) {
+  const { activeWorkspace } = useWorkspace()
+  const contacts = activeWorkspace?.role === 'ADMIN' || activeWorkspace?.role === 'SUB_ADMIN'
   return (
     <div className="space-y-6">
 
-      <Section title="Recent Leads" path="/leads">
+      {contacts && (
+<Section title="Recent Leads" path="/leads">
         {recent.leads.length === 0 ? (
           <EmptyState message="No leads available yet." />
         ) : (
@@ -112,7 +116,9 @@ export default function DashboardRecent({
                   <th className="px-5 py-4">Name</th>
                   <th className="px-5 py-4">Company</th>
                   <th className="px-5 py-4">Status</th>
-                  <th className="px-5 py-4">Value</th>
+                  {activeWorkspace?.role === 'ADMIN' && (
+<th className="px-5 py-4">Value</th>
+)}
                   <th className="px-5 py-4">Created</th>
                 </tr>
               </thead>
@@ -135,9 +141,11 @@ export default function DashboardRecent({
                       <StatusBadge status={lead.status} />
                     </td>
 
-                    <td className="whitespace-nowrap px-5 py-4 font-medium text-slate-700">
+                    {activeWorkspace?.role === 'ADMIN' && (
+<td className="whitespace-nowrap px-5 py-4 font-medium text-slate-700">
                       {currency.format(Number(lead.value))}
                     </td>
+)}
 
                     <td className="whitespace-nowrap px-5 py-4 text-slate-500">
                       {dateFormatter.format(new Date(lead.createdAt))}
@@ -149,6 +157,7 @@ export default function DashboardRecent({
           </div>
         )}
       </Section>
+)}
 
       <div className="grid gap-6 xl:grid-cols-2">
 
@@ -171,9 +180,11 @@ export default function DashboardRecent({
                       {project.client.name}
                     </p>
 
-                    <p className="mt-1 text-sm font-medium text-slate-700">
+                    {activeWorkspace?.role === 'ADMIN' && project.budget !== undefined && (
+<p className="mt-1 text-sm font-medium text-slate-700">
                       {currency.format(Number(project.budget))}
                     </p>
+)}
                   </div>
 
                   <StatusBadge status={project.status} />

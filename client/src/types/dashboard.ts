@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   ProjectStatus,
   ProjectPriority
 } from './project'
@@ -37,9 +37,9 @@ export interface DashboardKpis {
   overdueTasks: number
   leadConversionRate: number
   taskCompletionRate: number
-  openPipelineValue: string
-  wonLeadValue: string
-  totalProjectBudget: string
+  openPipelineValue?: string
+  wonLeadValue?: string
+  totalProjectBudget?: string
 }
 
 export interface StatusCount<T extends string> {
@@ -53,7 +53,7 @@ export interface DashboardLead {
   company: string | null
   status: DashboardLeadStatus
   priority: ProjectPriority
-  value: string
+  value?: string
   createdAt: string
 }
 
@@ -62,7 +62,7 @@ export interface DashboardProject {
   name: string
   status: ProjectStatus
   priority: ProjectPriority
-  budget: string
+  budget?: string
   dueDate: string | null
   createdAt: string
   client: {

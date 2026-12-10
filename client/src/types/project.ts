@@ -1,4 +1,4 @@
-﻿export type ProjectStatus =
+export type ProjectStatus =
   | 'PLANNING'
   | 'IN_PROGRESS'
   | 'ON_HOLD'
@@ -24,7 +24,7 @@ export interface Project {
   description: string | null
   status: ProjectStatus
   priority: ProjectPriority
-  budget: string
+  budget?: string
   startDate: string | null
   dueDate: string | null
   completedAt: string | null

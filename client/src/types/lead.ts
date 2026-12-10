@@ -1,4 +1,4 @@
-﻿export type LeadStatus =
+export type LeadStatus =
   | 'NEW'
   | 'CONTACTED'
   | 'QUALIFIED'
@@ -22,7 +22,7 @@ export interface Lead {
   source: string | null
   status: LeadStatus
   priority: LeadPriority
-  value: string
+  value?: string
   notes: string | null
   ownerId: string
   createdAt: string

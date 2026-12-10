@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { prisma } from '../../config/prisma'
 import type { Prisma } from '../../generated/prisma/client'
 
@@ -117,11 +118,11 @@ async function verifyResource(
   const record = resource === 'project'
     ? await tx.project.findFirst({
         where: { id: resourceId, workspaceId },
-        select: { id: true }
+        select: { assignmentVersion: { select: { version: true } } }
       })
     : await tx.task.findFirst({
         where: { id: resourceId, workspaceId },
-        select: { id: true }
+        select: { assignmentVersion: { select: { version: true } } }
       })
 
   if (!record) {
@@ -129,6 +130,7 @@ async function verifyResource(
       404, 'RESOURCE_NOT_FOUND', 'Project or task not found'
     )
   }
+  return record.assignmentVersion?.version ?? 0
 }
 
 async function verifyMembers(
@@ -203,6 +205,18 @@ async function readAssignments(
   })
 }
 
+function assignmentRevision(
+  resourceId: string,
+  version: number,
+  rows: Awaited<ReturnType<typeof readAssignments>>
+) {
+  // Membership cascades and role changes can also change the editable set.
+  const members = rows.map(row => [row.id, row.memberId, row.member.role])
+  return createHash('sha256')
+    .update(JSON.stringify([resourceId, version, members]))
+    .digest('hex')
+}
+
 function validateResource(
   resource: AssignmentResource,
   resourceId: string
@@ -232,13 +246,12 @@ export async function getAssignments(
       tx, userId, workspaceId, resource, resourceId
     )
 
-    await verifyResource(
+    const version = await verifyResource(
       tx, workspaceId, resource, resourceId
     )
 
-    return readAssignments(
-      tx, workspaceId, resource, resourceId
-    )
+    const data = await readAssignments(tx, workspaceId, resource, resourceId)
+    return { data, revision: assignmentRevision(resourceId, version, data) }
   }, {
     isolationLevel: 'ReadCommitted',
     maxWait: 5000,
@@ -271,9 +284,15 @@ export async function replaceAssignments(
       tx, userId, workspaceId, resource, resourceId
     )
 
-    await verifyResource(
+    const version = await verifyResource(
       tx, workspaceId, resource, resourceId
     )
+
+    const existing = await readAssignments(tx, workspaceId, resource, resourceId)
+    if (assignmentRevision(resourceId, version, existing) !== parsed.data.expectedRevision) {
+      throw new AssignmentError(409, 'ASSIGNMENT_REVISION_CONFLICT',
+        'Assignments changed. Refresh assignments and review your changes before saving.')
+    }
 
     let memberIds = parsed.data.memberIds
 
@@ -288,10 +307,6 @@ export async function replaceAssignments(
           'Sub Admins can only assign regular employees'
         )
       }
-
-      const existing = await readAssignments(
-        tx, workspaceId, resource, resourceId
-      )
 
       const protectedIds = existing
         .filter(row => row.member.role !== 'USER')
@@ -347,9 +362,22 @@ export async function replaceAssignments(
       }
     }
 
-    return readAssignments(
-      tx, workspaceId, resource, resourceId
-    )
+    const nextVersion = version + 1
+    if (resource === 'project') {
+      await tx.projectAssignmentVersion.upsert({
+        where: { projectId: resourceId },
+        create: { projectId: resourceId, version: nextVersion },
+        update: { version: nextVersion }
+      })
+    } else {
+      await tx.taskAssignmentVersion.upsert({
+        where: { taskId: resourceId },
+        create: { taskId: resourceId, version: nextVersion },
+        update: { version: nextVersion }
+      })
+    }
+    const data = await readAssignments(tx, workspaceId, resource, resourceId)
+    return { data, revision: assignmentRevision(resourceId, nextVersion, data) }
   }, {
     isolationLevel: 'ReadCommitted',
     maxWait: 5000,

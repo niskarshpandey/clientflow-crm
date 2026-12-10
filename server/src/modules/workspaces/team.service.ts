@@ -16,6 +16,7 @@ export async function renameWorkspace(
   input: RenameWorkspaceInput
 ) {
   return prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM "Workspace" WHERE id = ${workspaceId} FOR UPDATE`
     const membership = await tx.workspaceMember.findUnique({
       where: {
         workspaceId_userId: {
@@ -51,7 +52,7 @@ export async function renameWorkspace(
       role: membership.role
     }
   }, {
-    isolationLevel: 'Serializable'
+    isolationLevel: 'ReadCommitted'
   })
 }
 

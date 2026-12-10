@@ -11,7 +11,10 @@ const {
 
 const BASE = 'http://localhost:5001/api'
 
-async function request(method, path, account, workspaceId, data) {
+const { withAssignmentRevisions } = require('./helpers/assignment-revisions.cjs')
+const request = withAssignmentRevisions(rawRequest)
+
+async function rawRequest(method, path, account, workspaceId, data) {
   const headers = {}
 
   if (account) {

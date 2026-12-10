@@ -1,0 +1,9 @@
+CREATE TABLE "ProjectAssignmentVersion" (
+  "projectId" TEXT PRIMARY KEY REFERENCES "Project"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  "version" INTEGER NOT NULL
+);
+
+CREATE TABLE "TaskAssignmentVersion" (
+  "taskId" TEXT PRIMARY KEY REFERENCES "Task"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  "version" INTEGER NOT NULL
+);

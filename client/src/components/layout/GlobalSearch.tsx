@@ -1,4 +1,4 @@
-import { useWorkspaceId } from '../../hooks/useWorkspace'
+import { useContactAccess, useWorkspaceId } from '../../hooks/useWorkspace'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -25,6 +25,7 @@ type SearchResult = {
 
 export default function GlobalSearch() {
   const { token, logout } = useAuth()
+  const { canManage } = useContactAccess()
   const workspaceId = useWorkspaceId()
   const navigate = useNavigate()
 
@@ -79,8 +80,8 @@ export default function GlobalSearch() {
 
         const [leads, clients, projects, tasks] =
           await Promise.all([
-            leadsApi.list(workspaceId, token, filters),
-            clientsApi.list(workspaceId, token, filters),
+            canManage ? leadsApi.list(workspaceId, token, filters) : { data: [] },
+            canManage ? clientsApi.list(workspaceId, token, filters) : { data: [] },
             projectsApi.list(workspaceId, token, filters),
             tasksApi.list(workspaceId, token, filters)
           ])
@@ -138,7 +139,7 @@ export default function GlobalSearch() {
       active = false
       window.clearTimeout(timer)
     }
-  }, [workspaceId, open, query, token, logout])
+  }, [canManage, workspaceId, open, query, token, logout])
 
   return (
     <>
@@ -170,7 +171,7 @@ export default function GlobalSearch() {
               <input
                 autoFocus
                 aria-label="Search workspace"
-                placeholder="Search leads, clients, projects, tasks..."
+                placeholder={canManage ? "Search leads, clients, projects, tasks..." : "Search projects and tasks..."}
                 value={query}
                 maxLength={100}
                 onChange={event => {

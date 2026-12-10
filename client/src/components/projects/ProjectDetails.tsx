@@ -52,7 +52,7 @@ export default function ProjectDetails({
   const details = [
     { label: 'Client Name', value: project.client.name },
     { label: 'Company', value: project.client.company || '-' },
-    { label: 'Project Budget', value: budget },
+    ...(role === 'ADMIN' && project.budget !== undefined ? [{ label: 'Project Budget', value: budget }] : []),
     { label: 'Start Date', value: formatDate(project.startDate) },
     { label: 'Due Date', value: formatDate(project.dueDate) },
     { label: 'Completed On', value: formatDate(project.completedAt) },

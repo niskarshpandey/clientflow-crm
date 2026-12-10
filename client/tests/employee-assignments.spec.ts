@@ -453,6 +453,23 @@ test('Employee assignment browser lifecycle', async ({ browser }) => {
       )
     }
 
+    // A second manager saves after this editor has loaded its snapshot.
+    await openDetails(adminPage, 'projects', projectName)
+    await toggle(adminPage, employee.email, true)
+    const assignmentPath = '/projects/' + projectId + '/assignments'
+    const snapshot = await api(admin.token, assignmentPath)
+    expect(snapshot.status).toBe(200)
+    expect((await api(admin.token, assignmentPath, 'PUT', {
+      memberIds: [], expectedRevision: snapshot.body.revision
+    })).status).toBe(200)
+    await adminPage.getByRole('button', { name: 'Save assignments' }).click()
+    await expect(adminPage.getByRole('alert')).toContainText('Refresh assignments')
+    expect(await assignedIds(assignmentPath)).toEqual([])
+    adminPage.once('dialog', dialog => dialog.accept())
+    await adminPage.getByRole('button', { name: 'Refresh assignments' }).click()
+    await expect(adminPage.getByRole('searchbox', { name: 'Search employees' })).toBeVisible()
+    await expect(adminPage.getByRole('button', { name: 'Save assignments' })).toBeDisabled()
+
     console.log('ALL ASSIGNMENT BROWSER CHECKS PASSED')
 
   } catch (error) {

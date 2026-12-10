@@ -1,4 +1,5 @@
-﻿import type {
+import { CrmAccessError } from '../rbac/crm-access'
+import type {
   Request,
   Response
 } from 'express'
@@ -28,6 +29,7 @@ export async function getDashboardOverviewController(
       data: overview
     })
   } catch (error) {
+    if (error instanceof CrmAccessError) return res.status(403).json({ success: false, message: error.message })
     console.error('Dashboard overview error:', error)
 
     return res.status(500).json({

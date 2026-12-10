@@ -1,3 +1,4 @@
+import { useWorkspace } from '../../hooks/useWorkspace'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { X, Loader2 } from 'lucide-react'
@@ -28,6 +29,8 @@ export default function LeadForm({
   onClose,
   onSave
 }: Props) {
+  const { activeWorkspace } = useWorkspace()
+  const financial = activeWorkspace?.role === 'ADMIN'
   const [name, setName] = useState(lead?.name ?? '')
   const [email, setEmail] = useState(lead?.email ?? '')
   const [phone, setPhone] = useState(lead?.phone ?? '')
@@ -80,8 +83,8 @@ export default function LeadForm({
       return
     }
 
-    if (!/^\d+(\.\d{1,2})?$/.test(value) ||
-        Number(value) > 9999999999.99) {
+    if (financial && (!/^\d+(\.\d{1,2})?$/.test(value) ||
+        Number(value) > 9999999999.99)) {
       setError('Enter a valid deal value.')
       return
     }
@@ -97,7 +100,7 @@ export default function LeadForm({
         source: source.trim() || null,
         status,
         priority,
-        value: Number(value),
+        ...(financial ? { value: Number(value) } : {}),
         notes: notes.trim() || null
       })
     } catch (err) {
@@ -205,7 +208,8 @@ export default function LeadForm({
               />
             </label>
 
-            <label className="text-sm font-medium">
+            {financial && (
+<label className="text-sm font-medium">
               Deal Value (INR)
               <input
                 type="number"
@@ -218,6 +222,7 @@ export default function LeadForm({
                 className={inputClass}
               />
             </label>
+)}
 
             <label className="text-sm font-medium">
               Status

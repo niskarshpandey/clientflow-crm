@@ -29,7 +29,7 @@ export async function getResourceAssignments(
     token
   )
 
-  return response.data
+  return response
 }
 
 export async function replaceResourceAssignments(
@@ -49,5 +49,5 @@ export async function replaceResourceAssignments(
     token
   )
 
-  return response.data
+  return response
 }

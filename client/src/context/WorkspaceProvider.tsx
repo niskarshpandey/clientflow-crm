@@ -209,6 +209,43 @@ function WorkspaceSession({
     return invalidatePendingRequests
   }, [token, userId, storageKey, revision, logout])
 
+  const activeId = state.activeWorkspace?.id
+  useEffect(() => {
+    if (!activeId) return
+    let cancelled = false
+    let pending = false
+    async function checkMembership() {
+      if (pending || document.hidden || switching.current || mutating.current) return
+      const version = requestVersion.current
+      pending = true
+      try {
+        const { data } = await workspaceApi.getActive(token, activeId!)
+        if (cancelled || version !== requestVersion.current) return
+        setState(current => current.activeWorkspace?.id === data.id &&
+          current.activeWorkspace.role !== data.role
+          ? { ...current, activeWorkspace: data, workspaces: current.workspaces.map(
+              item => item.id === data.id ? data : item
+            ) }
+          : current)
+      } catch (error) {
+        if (cancelled || version !== requestVersion.current) return
+        if (error instanceof ApiError && error.status === 401) logout()
+        if (error instanceof ApiError && [403, 404].includes(error.status)) refreshWorkspaces()
+      } finally {
+        pending = false
+      }
+    }
+    window.addEventListener('focus', checkMembership)
+    document.addEventListener('visibilitychange', checkMembership)
+    const timer = window.setInterval(checkMembership, 30000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+      window.removeEventListener('focus', checkMembership)
+      document.removeEventListener('visibilitychange', checkMembership)
+    }
+  }, [activeId, token, logout])
+
   function refreshWorkspaces() {
     if (mutating.current) return
     requestVersion.current++

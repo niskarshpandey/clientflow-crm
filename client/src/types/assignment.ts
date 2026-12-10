@@ -23,6 +23,7 @@ export interface ResourceAssignment {
 }
 
 export interface ReplaceAssignmentsInput {
+  expectedRevision: string
   memberIds: string[]
 }
 
@@ -30,5 +31,6 @@ export interface AssignmentResponse {
   success: boolean
   code?: string
   message?: string
+  revision: string
   data: ResourceAssignment[]
 }

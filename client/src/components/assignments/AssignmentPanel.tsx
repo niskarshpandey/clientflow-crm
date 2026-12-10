@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ApiError } from '../../api/client'
 import { Users, Search, Save, RefreshCw } from 'lucide-react'
 
 import {
@@ -81,6 +82,7 @@ function AssignmentEditor({
 
   const [selected, setSelected] = useState<string[]>([])
   const [original, setOriginal] = useState<string[]>([])
+  const [revision, setRevision] = useState('')
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -112,11 +114,12 @@ function AssignmentEditor({
 
         if (cancelled) return
 
-        const ids = currentAssignments
+        const ids = currentAssignments.data
           .filter(item => canAssignMember(role, item.member.role))
           .map(item => item.memberId)
 
-        setAssignments(currentAssignments)
+        setAssignments(currentAssignments.data)
+        setRevision(currentAssignments.revision)
         setMembers(currentMembers)
         setSelected(ids)
         setOriginal(ids)
@@ -191,21 +194,25 @@ function AssignmentEditor({
         workspaceId,
         resource,
         resourceId,
-        { memberIds: selected },
+        { memberIds: selected, expectedRevision: revision },
         token
       )
 
-      const ids = updated
+      const ids = updated.data
         .filter(item => canAssignMember(role, item.member.role))
         .map(item => item.memberId)
 
-      setAssignments(updated)
+      setAssignments(updated.data)
+      setRevision(updated.revision)
       setSelected(ids)
       setOriginal(ids)
       setSuccess('Assignments updated successfully.')
 
       onSaved?.()
     } catch (error) {
+      if (error instanceof ApiError && error.code === 'ASSIGNMENT_REVISION_CONFLICT') {
+        setReady(false)
+      }
       setError(errorMessage(error))
     } finally {
       setSaving(false)

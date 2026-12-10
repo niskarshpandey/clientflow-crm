@@ -1,3 +1,5 @@
+import { resolveContactScope, type ContactOperation } from '../rbac/contact-access'
+import { CrmAccessError } from '../rbac/crm-access'
 import { prisma } from '../../config/prisma'
 
 import type { Prisma } from '../../generated/prisma/client'
@@ -19,16 +21,41 @@ export class ClientError extends Error {
   }
 }
 
+
+async function contactScope(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  workspaceId: string,
+  operation: ContactOperation
+) {
+  try {
+    return await resolveContactScope(
+      tx, userId, workspaceId, operation
+    )
+  } catch (error) {
+    if (error instanceof CrmAccessError) {
+      throw new ClientError(403, error.message)
+    }
+    throw error
+  }
+}
+
 export async function createClient(
   ownerId: string,
   workspaceId: string,
   data: CreateClientInput
 ) {
-  return prisma.client.create({
-    data: {
-      ...data,
-      ownerId, workspaceId
-    }
+  return prisma.$transaction(async tx => {
+    await contactScope(tx, ownerId, workspaceId, 'create')
+
+    return tx.client.create({
+        data: {
+          ...data,
+          ownerId, workspaceId
+        }
+      })
+  }, {
+    isolationLevel: 'ReadCommitted'
   })
 }
 
@@ -37,49 +64,55 @@ export async function getClients(
   workspaceId: string,
   query: ClientQueryInput
 ) {
-  const { search, status, page, limit } = query
+  return prisma.$transaction(async tx => {
+    const scope = await contactScope(tx, ownerId, workspaceId, 'read')
 
-  const where: Prisma.ClientWhereInput = {
-    ownerId, workspaceId
-  }
+    const { search, status, page, limit } = query
 
-  if (status) {
-    where.status = status
-  }
+      const where: Prisma.ClientWhereInput = {
+        ...scope
+      }
 
-  if (search) {
-    where.OR = [
-      { name: { contains: search, mode: 'insensitive' } },
-      { email: { contains: search, mode: 'insensitive' } },
-      { company: { contains: search, mode: 'insensitive' } },
-      { phone: { contains: search, mode: 'insensitive' } },
-      { industry: { contains: search, mode: 'insensitive' } }
-    ]
-  }
+      if (status) {
+        where.status = status
+      }
 
-  const [clients, total] = await prisma.$transaction([
-    prisma.client.findMany({
-      where,
-      skip: (page - 1) * limit,
-      take: limit,
-      orderBy: [
-        { createdAt: 'desc' },
-        { id: 'desc' }
-      ]
-    }),
+      if (search) {
+        where.OR = [
+          { name: { contains: search, mode: 'insensitive' } },
+          { email: { contains: search, mode: 'insensitive' } },
+          { company: { contains: search, mode: 'insensitive' } },
+          { phone: { contains: search, mode: 'insensitive' } },
+          { industry: { contains: search, mode: 'insensitive' } }
+        ]
+      }
 
-    prisma.client.count({ where })
-  ])
+      const [clients, total] = await Promise.all([
+        tx.client.findMany({
+          where,
+          skip: (page - 1) * limit,
+          take: limit,
+          orderBy: [
+            { createdAt: 'desc' },
+            { id: 'desc' }
+          ]
+        }),
 
-  return {
-    clients,
-    pagination: {
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit)
-    }
-  }
+        tx.client.count({ where })
+      ])
+
+      return {
+        clients,
+        pagination: {
+          total,
+          page,
+          limit,
+          totalPages: Math.ceil(total / limit)
+        }
+      }
+  }, {
+    isolationLevel: 'RepeatableRead'
+  })
 }
 
 export async function getClientById(
@@ -87,15 +120,21 @@ export async function getClientById(
   workspaceId: string,
   id: string
 ) {
-  const client = await prisma.client.findFirst({
-    where: { id, ownerId, workspaceId }
+  return prisma.$transaction(async tx => {
+    const scope = await contactScope(tx, ownerId, workspaceId, 'read')
+
+    const client = await tx.client.findFirst({
+        where: { id, ...scope }
+      })
+
+      if (!client) {
+        throw new ClientError(404, 'Client not found')
+      }
+
+      return client
+  }, {
+    isolationLevel: 'RepeatableRead'
   })
-
-  if (!client) {
-    throw new ClientError(404, 'Client not found')
-  }
-
-  return client
 }
 
 export async function updateClient(
@@ -104,23 +143,29 @@ export async function updateClient(
   id: string,
   data: UpdateClientInput
 ) {
-  try {
-    return await prisma.client.update({
-      where: { id, ownerId, workspaceId },
-      data
-    })
-  } catch (error) {
-    if (
-      typeof error === 'object' &&
-      error !== null &&
-      'code' in error &&
-      error.code === 'P2025'
-    ) {
-      throw new ClientError(404, 'Client not found')
-    }
+  return prisma.$transaction(async tx => {
+    const scope = await contactScope(tx, ownerId, workspaceId, 'update')
 
-    throw error
-  }
+    try {
+        return await tx.client.update({
+          where: { id, ...scope },
+          data
+        })
+      } catch (error) {
+        if (
+          typeof error === 'object' &&
+          error !== null &&
+          'code' in error &&
+          error.code === 'P2025'
+        ) {
+          throw new ClientError(404, 'Client not found')
+        }
+
+        throw error
+      }
+  }, {
+    isolationLevel: 'ReadCommitted'
+  })
 }
 
 export async function deleteClient(
@@ -128,32 +173,38 @@ export async function deleteClient(
   workspaceId: string,
   id: string
 ) {
-  try {
-    const result = await prisma.client.deleteMany({
-      where: {
-        id,
-        ownerId, workspaceId
+  return prisma.$transaction(async tx => {
+    const scope = await contactScope(tx, ownerId, workspaceId, 'delete')
+
+    try {
+        const result = await tx.client.deleteMany({
+          where: {
+            id,
+            ...scope
+          }
+        })
+
+        if (result.count === 0) {
+          throw new ClientError(404, 'Client not found')
+        }
+      } catch (error) {
+        if (
+          typeof error === 'object' &&
+          error !== null &&
+          'code' in error &&
+          error.code === 'P2003'
+        ) {
+          throw new ClientError(
+            409,
+            'Cannot delete client with linked projects'
+          )
+        }
+
+        throw error
       }
-    })
-
-    if (result.count === 0) {
-      throw new ClientError(404, 'Client not found')
-    }
-  } catch (error) {
-    if (
-      typeof error === 'object' &&
-      error !== null &&
-      'code' in error &&
-      error.code === 'P2003'
-    ) {
-      throw new ClientError(
-        409,
-        'Cannot delete client with linked projects'
-      )
-    }
-
-    throw error
-  }
+  }, {
+    isolationLevel: 'ReadCommitted'
+  })
 }
 
 export async function convertLeadToClient(
@@ -163,10 +214,13 @@ export async function convertLeadToClient(
 ) {
   try {
     return await prisma.$transaction(async tx => {
+      const scope = await contactScope(
+        tx, ownerId, workspaceId, 'convert'
+      )
       const lead = await tx.lead.findFirst({
         where: {
           id: leadId,
-          ownerId, workspaceId
+          ...scope
         }
       })
 
@@ -182,7 +236,7 @@ export async function convertLeadToClient(
       }
 
       const existingClient = await tx.client.findUnique({
-        where: { leadId, ownerId, workspaceId }
+        where: { leadId, workspaceId }
       })
 
       if (existingClient) {
@@ -217,7 +271,8 @@ export async function convertLeadToClient(
         }
       })
     }, {
-      isolationLevel: 'Serializable'
+      // Membership and lead reads must see commits made while waiting for the workspace lock.
+      isolationLevel: 'ReadCommitted'
     })
   } catch (error) {
     if (

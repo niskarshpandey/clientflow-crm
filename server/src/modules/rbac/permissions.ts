@@ -1,4 +1,4 @@
-﻿export const PERMISSIONS = {
+export const PERMISSIONS = {
   WORKSPACE_READ: 'workspace:read',
   WORKSPACE_UPDATE: 'workspace:update',
 
@@ -13,6 +13,16 @@
   CRM_UPDATE_ALL: 'crm:update-all',
   CRM_UPDATE_ASSIGNED: 'crm:update-assigned',
   CRM_DELETE: 'crm:delete',
+  FINANCIAL_READ: 'financial:read',
+  FINANCIAL_WRITE: 'financial:write',
+
+  CONTACTS_READ_ALL: 'contacts:read-all',
+  CONTACTS_READ_OWN: 'contacts:read-own',
+  CONTACTS_CREATE: 'contacts:create',
+  CONTACTS_UPDATE_ALL: 'contacts:update-all',
+  CONTACTS_UPDATE_OWN: 'contacts:update-own',
+  CONTACTS_DELETE: 'contacts:delete',
+  CONTACTS_CONVERT: 'contacts:convert',
 
   ASSIGNMENTS_MANAGE_ALL: 'assignments:manage-all',
   ASSIGNMENTS_MANAGE_SCOPED: 'assignments:manage-scoped',
@@ -37,6 +47,10 @@ const ROLE_PERMISSIONS: Readonly<
     PERMISSIONS.CRM_READ_ASSIGNED,
     PERMISSIONS.CRM_CREATE,
     PERMISSIONS.CRM_UPDATE_ASSIGNED,
+    PERMISSIONS.CONTACTS_READ_OWN,
+    PERMISSIONS.CONTACTS_CREATE,
+    PERMISSIONS.CONTACTS_UPDATE_OWN,
+    PERMISSIONS.CONTACTS_CONVERT,
     PERMISSIONS.ASSIGNMENTS_MANAGE_SCOPED,
     PERMISSIONS.TASK_UPDATE_ASSIGNED_STATUS
   ],

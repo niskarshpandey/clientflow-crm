@@ -8,6 +8,7 @@ export const assignmentResourceSchema = z.enum([
 export const assignmentIdSchema = z.string().uuid()
 
 export const replaceAssignmentsSchema = z.object({
+  expectedRevision: z.string().regex(/^[a-f0-9]{64}$/),
   memberIds: z.array(z.string().uuid())
     .max(100, 'Maximum 100 employees per request')
     .refine(

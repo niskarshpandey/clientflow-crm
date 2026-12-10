@@ -1,4 +1,5 @@
-﻿import {
+import { useWorkspace } from '../../hooks/useWorkspace'
+import {
   Eye,
   Pencil,
   Trash2,
@@ -19,7 +20,8 @@ interface Props {
   onDelete?: (project: Project) => void
 }
 
-function formatBudget(value: string) {
+function formatBudget(value: string | undefined) {
+  if (value === undefined) return '-'
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
@@ -44,6 +46,8 @@ export default function ProjectTable({
   onEdit,
   onDelete
 }: Props) {
+  const { activeWorkspace } = useWorkspace()
+  const financial = activeWorkspace?.role === 'ADMIN'
   if (projects.length === 0) {
     return (
       <div className="rounded-xl border border-slate-200 bg-white py-16 text-center">
@@ -68,7 +72,7 @@ export default function ProjectTable({
               'Client',
               'Status',
               'Priority',
-              'Budget',
+              ...(financial ? ['Budget'] : []),
               'Due Date',
               'Actions'
             ].map(title => (
@@ -124,9 +128,11 @@ export default function ProjectTable({
                   <ProjectPriorityBadge priority={project.priority} />
                 </td>
 
-                <td className="whitespace-nowrap px-5 py-4 font-semibold text-slate-800">
+                {financial && (
+<td className="whitespace-nowrap px-5 py-4 font-semibold text-slate-800">
                   {formatBudget(project.budget)}
                 </td>
+)}
 
                 <td className="whitespace-nowrap px-5 py-4">
                   <p className={overdue ? 'font-medium text-red-600' : 'text-slate-600'}>

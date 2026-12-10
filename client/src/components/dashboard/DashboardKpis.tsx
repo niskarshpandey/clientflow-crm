@@ -1,4 +1,5 @@
-﻿import {
+import { useWorkspace } from '../../hooks/useWorkspace'
+import {
   Users,
   ContactRound,
   IndianRupee,
@@ -28,6 +29,9 @@ const currencyFormatter = new Intl.NumberFormat('en-IN', {
 })
 
 export default function DashboardKpis({ kpis }: Props) {
+  const { activeWorkspace } = useWorkspace()
+  const contacts = activeWorkspace?.role === 'ADMIN' || activeWorkspace?.role === 'SUB_ADMIN'
+  const financial = activeWorkspace?.role === 'ADMIN' && kpis.openPipelineValue !== undefined
   const stats = [
     {
       title: 'Total Leads',
@@ -123,7 +127,7 @@ export default function DashboardKpis({ kpis }: Props) {
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {stats.map(stat => {
+      {stats.filter(stat => financial || !['Open Pipeline Value', 'Won Lead Value', 'Project Budget'].includes(stat.title)).filter(stat => contacts || !['Total Leads', 'Active Clients', 'Lead Conversion', 'Lost Leads'].includes(stat.title)).map(stat => {
         const Icon = stat.icon
 
         return (

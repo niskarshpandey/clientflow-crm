@@ -1,3 +1,5 @@
+import { resolveContactScope } from '../rbac/contact-access'
+import { canReadFinancial, canWriteFinancial, redactFinancial } from '../rbac/financial-access'
 
 import {
   CrmAccessError,
@@ -52,7 +54,7 @@ async function lockCrmWorkspace(
   }
 }
 
-﻿import { prisma } from '../../config/prisma'
+import { prisma } from '../../config/prisma'
 import type { Prisma } from '../../generated/prisma/client'
 
 import type {
@@ -82,6 +84,7 @@ const projectInclude = {
 } satisfies Prisma.ProjectInclude
 
 function handleDatabaseError(error: unknown): never {
+  if (error instanceof CrmAccessError) throw new ProjectError(403, error.message)
   if (
     typeof error === 'object' &&
     error !== null &&
@@ -115,10 +118,11 @@ async function verifyClient(
   workspaceId: string,
   clientId: string
 ) {
+  const scope = await resolveContactScope(tx, ownerId, workspaceId, 'read')
   const client = await tx.client.findFirst({
     where: {
       id: clientId,
-      ownerId, workspaceId
+      ...scope
     },
     select: {
       id: true
@@ -156,6 +160,7 @@ export async function createProject(
       await lockCrmWorkspace(tx, workspaceId)
       const access = await resolveAccess(tx, ownerId, workspaceId)
       enforceAccess(() => requireCrmCreate(access))
+      if (data.budget !== undefined && !canWriteFinancial(access.role)) throw new ProjectError(403, 'Financial write forbidden')
       await verifyClient(tx, ownerId, workspaceId, data.clientId)
 
       const startDate = data.startDate
@@ -191,7 +196,7 @@ export async function createProject(
         })
       }
 
-      return created
+      return redactFinancial(created, 'budget', canReadFinancial(access.role))
     }, {
       isolationLevel: 'ReadCommitted'
     })
@@ -274,7 +279,7 @@ export async function getProjects(
   ])
 
   return {
-    projects,
+    projects: projects.map(record => redactFinancial(record, 'budget', canReadFinancial(access.role))),
     pagination: {
       total,
       page,
@@ -310,7 +315,7 @@ export async function getProjectById(
         throw new ProjectError(404, 'Project not found')
       }
 
-      return record
+      return redactFinancial(record, 'budget', canReadFinancial(access.role))
     }, {
       isolationLevel: 'RepeatableRead'
     })
@@ -336,6 +341,7 @@ export async function updateProject(
         throw new ProjectError(404, 'Project not found')
       }
 
+      if (data.budget !== undefined && !canWriteFinancial(access.role)) throw new ProjectError(403, 'Financial write forbidden')
       if (data.clientId !== undefined) {
         await verifyClient(tx, ownerId, workspaceId, data.clientId)
       }
@@ -360,7 +366,7 @@ export async function updateProject(
         ? existing.completedAt ?? new Date()
         : null
 
-      return tx.project.update({
+      const updated = await tx.project.update({
         where: { id, AND: [scope] },
         data: {
           ...data,
@@ -370,6 +376,7 @@ export async function updateProject(
         },
         include: projectInclude
       })
+      return redactFinancial(updated, 'budget', canReadFinancial(access.role))
     }, {
       isolationLevel: 'ReadCommitted'
     })

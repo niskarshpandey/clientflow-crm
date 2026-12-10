@@ -1,4 +1,5 @@
-﻿import type {
+import { useWorkspace } from '../../hooks/useWorkspace'
+import type {
   DashboardOverview
 } from '../../types/dashboard'
 
@@ -138,12 +139,16 @@ export default function DashboardCharts({
     { status: 'CANCELLED', label: 'Cancelled', color: 'bg-red-500' }
   ])
 
+  const { activeWorkspace } = useWorkspace()
+  const contacts = activeWorkspace?.role === 'ADMIN' || activeWorkspace?.role === 'SUB_ADMIN'
   return (
     <div className="grid gap-6 xl:grid-cols-2">
-      <DistributionChart
+      {contacts && (
+<DistributionChart
         title="Sales Pipeline"
         items={leads}
       />
+)}
 
       <DistributionChart
         title="Task Distribution"
@@ -155,10 +160,12 @@ export default function DashboardCharts({
         items={projects}
       />
 
-      <DistributionChart
+      {contacts && (
+<DistributionChart
         title="Client Distribution"
         items={clients}
       />
+)}
     </div>
   )
 }

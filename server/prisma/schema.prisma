@@ -136,6 +136,7 @@ enum ProjectPriority {
 }
 
 model Project {
+  assignmentVersion ProjectAssignmentVersion?
   assignments ProjectAssignment[]
   tasks       Task[]
   id          String              @id @default(uuid())
@@ -193,6 +194,7 @@ enum TaskPriority {
 }
 
 model Task {
+  assignmentVersion TaskAssignmentVersion?
   assignments TaskAssignment[]
   id          String           @id @default(uuid())
   title       String
@@ -346,6 +348,18 @@ model EmailVerificationToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([expiresAt])
+}
+
+model ProjectAssignmentVersion {
+  projectId String @id
+  version Int
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model TaskAssignmentVersion {
+  taskId String @id
+  version Int
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
 }
 
 model ProjectAssignment {

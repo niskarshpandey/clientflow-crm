@@ -78,7 +78,7 @@ export function listResourceAssignments(
 
       return res.status(200).json({
         success: true,
-        data: assignments
+        ...assignments
       })
     } catch (error) {
       return handleError(error, res)
@@ -127,7 +127,7 @@ export function updateResourceAssignments(
         success: true,
         code: 'ASSIGNMENTS_UPDATED',
         message: 'Assignments updated successfully',
-        data: assignments
+        ...assignments
       })
     } catch (error) {
       return handleError(error, res)

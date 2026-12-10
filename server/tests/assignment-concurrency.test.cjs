@@ -11,7 +11,10 @@ const {
 
 const BASE = 'http://localhost:5001/api'
 
-async function request(method, path, account, workspaceId, data) {
+const { withAssignmentRevisions } = require('./helpers/assignment-revisions.cjs')
+const request = withAssignmentRevisions(rawRequest)
+
+async function rawRequest(method, path, account, workspaceId, data) {
   const headers = {}
 
   if (account) {
@@ -428,9 +431,9 @@ test('Assignment concurrency and revocation security', {
         })
       ])
 
-      for (const write of writes) {
-        expectStatus(write, 200, type + ': concurrent replacement')
-      }
+      assert.deepEqual(writes.map(write => write.status).sort(), [200, 409])
+      const winner = writes.find(write => write.status === 200)
+      assert.equal(writes.find(write => write.status === 409).body.code, 'ASSIGNMENT_REVISION_CONFLICT')
 
       result = await request(
         'GET', path, admin, workspace.id
@@ -438,6 +441,8 @@ test('Assignment concurrency and revocation security', {
 
       expectStatus(result, 200, type + ': final state')
 
+      assert.deepEqual(result.body.data, winner.body.data)
+      assert.equal(result.body.revision, winner.body.revision)
       assert.equal(result.body.data.length, 1)
 
       assert.ok(
@@ -464,12 +469,18 @@ test('Assignment concurrency and revocation security', {
         })
       ])
 
-      expectStatus(race[0], 200, type + ': admin revocation')
-
-      assert.ok(
-        [200, 403].includes(race[1].status),
-        JSON.stringify(race[1].body)
-      )
+      if (race[0].status === 409) {
+        expectStatus(race[1], 200, type + ': scoped edit committed first')
+        assert.equal(race[0].body.code, 'ASSIGNMENT_REVISION_CONFLICT')
+        const latest = await request('GET', path, admin, workspace.id)
+        expectStatus(latest, 200, type + ': admin reviews current assignments')
+        expectStatus(await request('PUT', path, admin, workspace.id, {
+          memberIds: [], expectedRevision: latest.body.revision
+        }), 200, type + ': admin revokes after refresh')
+      } else {
+        expectStatus(race[0], 200, type + ': admin revocation')
+        expectStatus(race[1], 403, type + ': scoped manager lost access')
+      }
 
       result = await request(
         'GET', path, admin, workspace.id

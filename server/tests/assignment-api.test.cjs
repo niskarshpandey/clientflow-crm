@@ -11,7 +11,10 @@ const {
 
 const BASE = 'http://localhost:5001/api'
 
-async function request(method, path, account, workspaceId, data) {
+const { withAssignmentRevisions } = require('./helpers/assignment-revisions.cjs')
+const request = withAssignmentRevisions(rawRequest)
+
+async function rawRequest(method, path, account, workspaceId, data) {
   const headers = {}
 
   if (account) {
@@ -225,6 +228,8 @@ test('Assignment API security and lifecycle', {
       )
 
       expectStatus(result, 200, type + ': initial read')
+      const missing = await rawRequest('PUT', path, admin, workspace.id, { memberIds: [employeeId] })
+      expectStatus(missing, 400, type + ': missing revision rejected')
       assert.deepEqual(result.body.data, [])
 
       result = await request(

@@ -13,6 +13,15 @@ export function useWorkspace() {
   return context
 }
 
+export function useContactAccess() {
+  const { activeWorkspace, isLoading, isSwitching } = useWorkspace()
+  const role = !isLoading && !isSwitching ? activeWorkspace?.role : undefined
+  return {
+    canManage: role === 'ADMIN' || role === 'SUB_ADMIN',
+    canDelete: role === 'ADMIN'
+  }
+}
+
 export function useWorkspaceId(): string {
   const {
     activeWorkspace,
