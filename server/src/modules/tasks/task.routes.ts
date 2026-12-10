@@ -1,3 +1,9 @@
+
+import {
+  listResourceAssignments,
+  updateResourceAssignments
+} from '../assignments/assignment.controller'
+
 ﻿import { Router } from 'express'
 
 import { authenticate } from '../../middlewares/auth.middleware'
@@ -17,6 +23,17 @@ const router = Router()
 
 router.use(authenticate)
 router.use(requireActiveWorkspace)
+
+router.get(
+  '/:id/assignments',
+  listResourceAssignments('task')
+)
+
+router.put(
+  '/:id/assignments',
+  updateResourceAssignments('task')
+)
+
 
 router.post('/', createTaskController)
 

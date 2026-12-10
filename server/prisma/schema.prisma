@@ -10,22 +10,22 @@ datasource db {
 model User {
   emailVerifiedAt        DateTime?
   emailVerificationToken EmailVerificationToken?
-  sentInvitations      WorkspaceInvitation[] @relation("InvitationSender")
-  acceptedInvitations  WorkspaceInvitation[] @relation("InvitationRecipient")
-  workspaceMemberships WorkspaceMember[]
-  tokenVersion         Int                   @default(0)
-  businessProfile      BusinessProfile?
-  tasks                Task[]
-  projects             Project[]
-  clients              Client[]
-  leads                Lead[]
-  id                   String                @id @default(uuid())
-  name                 String
-  email                String                @unique
-  password             String
-  role                 String                @default("USER")
-  createdAt            DateTime              @default(now())
-  updatedAt            DateTime              @updatedAt
+  sentInvitations        WorkspaceInvitation[]   @relation("InvitationSender")
+  acceptedInvitations    WorkspaceInvitation[]   @relation("InvitationRecipient")
+  workspaceMemberships   WorkspaceMember[]
+  tokenVersion           Int                     @default(0)
+  businessProfile        BusinessProfile?
+  tasks                  Task[]
+  projects               Project[]
+  clients                Client[]
+  leads                  Lead[]
+  id                     String                  @id @default(uuid())
+  name                   String
+  email                  String                  @unique
+  password               String
+  role                   String                  @default("USER")
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
 }
 
 enum LeadStatus {
@@ -136,13 +136,14 @@ enum ProjectPriority {
 }
 
 model Project {
+  assignments ProjectAssignment[]
   tasks       Task[]
-  id          String          @id @default(uuid())
+  id          String              @id @default(uuid())
   name        String
   description String?
-  status      ProjectStatus   @default(PLANNING)
-  priority    ProjectPriority @default(MEDIUM)
-  budget      Decimal         @default(0) @db.Decimal(12, 2)
+  status      ProjectStatus       @default(PLANNING)
+  priority    ProjectPriority     @default(MEDIUM)
+  budget      Decimal             @default(0) @db.Decimal(12, 2)
 
   startDate   DateTime?
   dueDate     DateTime?
@@ -192,11 +193,12 @@ enum TaskPriority {
 }
 
 model Task {
-  id          String       @id @default(uuid())
+  assignments TaskAssignment[]
+  id          String           @id @default(uuid())
   title       String
   description String?
-  status      TaskStatus   @default(TO_DO)
-  priority    TaskPriority @default(MEDIUM)
+  status      TaskStatus       @default(TO_DO)
+  priority    TaskPriority     @default(MEDIUM)
 
   startDate   DateTime?
   dueDate     DateTime?
@@ -217,6 +219,7 @@ model Task {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@unique([id, workspaceId])
   @@index([ownerId])
   @@index([ownerId, status])
   @@index([ownerId, priority])
@@ -270,10 +273,12 @@ model Workspace {
 }
 
 model WorkspaceMember {
-  id          String        @id @default(uuid())
-  workspaceId String
-  userId      String
-  role        WorkspaceRole @default(USER)
+  projectAssignments ProjectAssignment[]
+  taskAssignments    TaskAssignment[]
+  id                 String              @id @default(uuid())
+  workspaceId        String
+  userId             String
+  role               WorkspaceRole       @default(USER)
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
   user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
@@ -282,6 +287,7 @@ model WorkspaceMember {
   updatedAt DateTime @updatedAt
 
   @@unique([workspaceId, userId])
+  @@unique([id, workspaceId])
   @@index([userId])
   @@index([workspaceId, role])
 }
@@ -340,4 +346,36 @@ model EmailVerificationToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([expiresAt])
+}
+
+model ProjectAssignment {
+  id          String   @id @default(uuid())
+  workspaceId String
+  projectId   String
+  memberId    String
+  createdAt   DateTime @default(now())
+
+  project Project @relation(fields: [projectId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  member WorkspaceMember @relation(fields: [memberId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@unique([projectId, memberId])
+  @@index([workspaceId, memberId])
+  @@index([workspaceId, projectId])
+}
+
+model TaskAssignment {
+  id          String   @id @default(uuid())
+  workspaceId String
+  taskId      String
+  memberId    String
+  createdAt   DateTime @default(now())
+
+  task Task @relation(fields: [taskId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  member WorkspaceMember @relation(fields: [memberId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+
+  @@unique([taskId, memberId])
+  @@index([workspaceId, memberId])
+  @@index([workspaceId, taskId])
 }

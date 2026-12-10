@@ -1,4 +1,5 @@
-import { useWorkspaceId } from '../../hooks/useWorkspace'
+import { getAssignmentPermissions } from '../../utils/assignmentPermissions'
+import { useWorkspace, useWorkspaceId } from '../../hooks/useWorkspace'
 import { useEffect, useState } from 'react'
 
 import {
@@ -62,6 +63,9 @@ const selectClass =
 export default function Projects() {
   const { token, logout } = useAuth()
   const workspaceId = useWorkspaceId()
+  const { activeWorkspace } = useWorkspace()
+  const role = activeWorkspace?.role
+  const permissions = getAssignmentPermissions(role)
 
   const [projects, setProjects] = useState<Project[]>([])
   const [filters, setFilters] = useState<Filters>(initialFilters)
@@ -172,11 +176,13 @@ export default function Projects() {
   }
 
   function openCreate() {
+    if (!permissions.canCreate) return
     setEditingProject(undefined)
     setFormOpen(true)
   }
 
   function openEdit(project: Project) {
+    if (!permissions.canEditProject) return
     setViewingProject(null)
     setEditingProject(project)
     setFormOpen(true)
@@ -220,6 +226,7 @@ export default function Projects() {
   }
 
   function openDelete(project: Project) {
+    if (!permissions.canDelete) return
     setDeleteTarget(project)
     setDeleteError('')
   }
@@ -232,7 +239,7 @@ export default function Projects() {
   }
 
   async function confirmDelete() {
-    if (!token || !deleteTarget || deleting) return
+    if (!permissions.canDelete || !token || !deleteTarget || deleting) return
 
     setDeleting(true)
     setDeleteError('')
@@ -288,7 +295,8 @@ export default function Projects() {
           </p>
         </div>
 
-        <button
+        {permissions.canCreate && (
+<button
           type="button"
           onClick={openCreate}
           className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
@@ -296,6 +304,7 @@ export default function Projects() {
           <Plus size={18} />
           New Project
         </button>
+)}
       </div>
 
       {success && (
@@ -422,8 +431,8 @@ export default function Projects() {
           <ProjectTable
             projects={projects}
             onView={setViewingProject}
-            onEdit={openEdit}
-            onDelete={openDelete}
+            onEdit={permissions.canEditProject ? openEdit : undefined}
+            onDelete={permissions.canDelete ? openDelete : undefined}
           />
 
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4">
@@ -481,7 +490,7 @@ export default function Projects() {
         </>
       )}
 
-      {formOpen && token && (
+      {formOpen && token && (editingProject ? permissions.canEditProject : permissions.canCreate) && (
         <ProjectForm
           key={editingProject?.id ?? 'new'}
           project={editingProject}
@@ -491,15 +500,19 @@ export default function Projects() {
         />
       )}
 
-      {viewingProject && (
+      {viewingProject && token && role && (
         <ProjectDetails
           project={viewingProject}
+          workspaceId={workspaceId}
+          token={token}
+          role={role}
+          onAssignmentsSaved={refresh}
           onClose={() => setViewingProject(null)}
-          onEdit={openEdit}
+          onEdit={permissions.canEditProject ? openEdit : undefined}
         />
       )}
 
-      {deleteTarget && (
+      {deleteTarget && permissions.canDelete && (
         <DeleteProjectDialog
           name={deleteTarget.name}
           deleting={deleting}

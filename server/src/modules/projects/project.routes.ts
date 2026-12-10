@@ -1,3 +1,9 @@
+
+import {
+  listResourceAssignments,
+  updateResourceAssignments
+} from '../assignments/assignment.controller'
+
 ﻿import { Router } from 'express'
 
 import { authenticate } from '../../middlewares/auth.middleware'
@@ -16,6 +22,17 @@ const router = Router()
 
 router.use(authenticate)
 router.use(requireActiveWorkspace)
+
+router.get(
+  '/:id/assignments',
+  listResourceAssignments('project')
+)
+
+router.put(
+  '/:id/assignments',
+  updateResourceAssignments('project')
+)
+
 
 router.post('/', createProject)
 

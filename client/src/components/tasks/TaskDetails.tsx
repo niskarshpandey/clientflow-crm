@@ -1,3 +1,9 @@
+import { useState } from 'react'
+import { tasksApi } from '../../api/tasks'
+import { TASK_STATUSES, TASK_STATUS_LABELS } from '../../types/task'
+import type { TaskStatus } from '../../types/task'
+import AssignmentPanel from '../assignments/AssignmentPanel'
+import type { AssignmentRole } from '../../types/assignment'
 import { X, Pencil } from 'lucide-react'
 import type { ReactNode } from 'react'
 
@@ -9,9 +15,14 @@ import {
 } from './TaskBadges'
 
 interface Props {
+  onStatusUpdated: (task: Task) => void
+  workspaceId: string
+  token: string
+  role: AssignmentRole
+  onAssignmentsSaved: () => void
   task: Task
   onClose: () => void
-  onEdit: (task: Task) => void
+  onEdit?: (task: Task) => void
 }
 
 function formatDate(value: string | null) {
@@ -48,8 +59,45 @@ function DetailItem({
 export default function TaskDetails({
   task,
   onClose,
-  onEdit
+  onEdit,
+  workspaceId,
+  token,
+  role,
+  onAssignmentsSaved,
+  onStatusUpdated
 }: Props) {
+  const [status, setStatus] = useState<TaskStatus>(task.status)
+  const [savingStatus, setSavingStatus] = useState(false)
+  const [statusError, setStatusError] = useState('')
+
+  async function saveStatus() {
+    if (role !== 'USER' || savingStatus || status === task.status) {
+      return
+    }
+
+    setSavingStatus(true)
+    setStatusError('')
+
+    try {
+      const response = await tasksApi.update(
+        workspaceId,
+        token,
+        task.id,
+        { status }
+      )
+
+      onStatusUpdated(response.data)
+    } catch (error) {
+      setStatusError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to update task status'
+      )
+    } finally {
+      setSavingStatus(false)
+    }
+  }
+
   const estimated = task.estimatedHours === null
     ? null
     : Number(task.estimatedHours)
@@ -171,6 +219,55 @@ export default function TaskDetails({
           </div>
         </div>
 
+
+          <AssignmentPanel
+            workspaceId={workspaceId}
+            resource="task"
+            resourceId={task.id}
+            token={token}
+            role={role}
+            onSaved={onAssignmentsSaved}
+          />
+
+        {role === 'USER' && (
+          <div className="space-y-3 border-t p-5">
+            <h3 className="font-semibold text-slate-900">
+              Update task status
+            </h3>
+
+            <select
+              aria-label="Update task status"
+              value={status}
+              disabled={savingStatus}
+              onChange={event =>
+                setStatus(event.target.value as TaskStatus)
+              }
+              className="w-full rounded-lg border border-slate-300 p-2 text-sm"
+            >
+              {TASK_STATUSES.map(value => (
+                <option key={value} value={value}>
+                  {TASK_STATUS_LABELS[value]}
+                </option>
+              ))}
+            </select>
+
+            {statusError && (
+              <p role="alert" className="text-sm text-red-600">
+                {statusError}
+              </p>
+            )}
+
+            <button
+              type="button"
+              disabled={savingStatus || status === task.status}
+              onClick={() => void saveStatus()}
+              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+            >
+              {savingStatus ? 'Saving...' : 'Save status'}
+            </button>
+          </div>
+        )}
+
         <footer className="flex justify-end gap-3 border-t border-slate-200 p-5">
           <button
             type="button"
@@ -180,7 +277,8 @@ export default function TaskDetails({
             Close
           </button>
 
-          <button
+          {onEdit && (
+<button
             type="button"
             onClick={() => onEdit(task)}
             className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
@@ -188,6 +286,7 @@ export default function TaskDetails({
             <Pencil size={16} />
             Edit Task
           </button>
+)}
         </footer>
       </section>
     </div>

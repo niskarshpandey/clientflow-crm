@@ -1,3 +1,57 @@
+
+import {
+  CrmAccessError,
+  resolveCrmAccess,
+  projectReadScope,
+  taskReadScope,
+  projectUpdateScope,
+  taskUpdateScope,
+  requireCrmCreate,
+  requireCrmDelete,
+  isTaskStatusOnlyUpdate
+} from '../rbac/crm-access'
+
+async function resolveAccess(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  workspaceId: string
+) {
+  try {
+    return await resolveCrmAccess(tx, userId, workspaceId)
+  } catch (error) {
+    if (error instanceof CrmAccessError) {
+      throw new TaskError(403, error.message)
+    }
+    throw error
+  }
+}
+
+function enforceAccess<T>(action: () => T): T {
+  try {
+    return action()
+  } catch (error) {
+    if (error instanceof CrmAccessError) {
+      throw new TaskError(403, error.message)
+    }
+    throw error
+  }
+}
+
+async function lockCrmWorkspace(
+  tx: Prisma.TransactionClient,
+  workspaceId: string
+) {
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "Workspace"
+    WHERE id = ${workspaceId}
+    FOR UPDATE
+  `
+
+  if (rows.length !== 1) {
+    throw new TaskError(404, 'Workspace not found')
+  }
+}
+
 ﻿import { prisma } from '../../config/prisma'
 import { Prisma } from '../../generated/prisma/client'
 
@@ -52,29 +106,6 @@ function handleDatabaseError(error: unknown): never {
   throw error
 }
 
-async function verifyProject(
-  tx: Prisma.TransactionClient,
-  ownerId: string,
-  workspaceId: string,
-  projectId: string
-) {
-  const project = await tx.project.findFirst({
-    where: {
-      id: projectId,
-      ownerId, workspaceId
-    },
-    select: {
-      id: true
-    }
-  })
-
-  if (!project) {
-    throw new TaskError(404, 'Project not found')
-  }
-
-  return project
-}
-
 function validateDates(
   startDate: Date | null,
   dueDate: Date | null
@@ -94,7 +125,22 @@ export async function createTask(
 ) {
   try {
     return await prisma.$transaction(async tx => {
-      await verifyProject(tx, ownerId, workspaceId, data.projectId)
+      await lockCrmWorkspace(tx, workspaceId)
+      const access = await resolveAccess(tx, ownerId, workspaceId)
+      enforceAccess(() => requireCrmCreate(access))
+
+      const parentProject = await tx.project.findFirst({
+        where: {
+          id: data.projectId,
+          ...enforceAccess(() => projectReadScope(access))
+        },
+        select: { id: true }
+      })
+
+      if (!parentProject) {
+        throw new TaskError(404, 'Project not found')
+      }
+
 
       const startDate = data.startDate
         ? new Date(data.startDate)
@@ -106,7 +152,7 @@ export async function createTask(
 
       validateDates(startDate, dueDate)
 
-      return tx.task.create({
+      const created = await tx.task.create({
         data: {
           ...data,
           ownerId, workspaceId,
@@ -118,8 +164,20 @@ export async function createTask(
         },
         include: taskInclude
       })
+
+      if (access.role === 'SUB_ADMIN') {
+        await tx.taskAssignment.create({
+          data: {
+            workspaceId,
+            taskId: created.id,
+            memberId: access.memberId
+          }
+        })
+      }
+
+      return created
     }, {
-      isolationLevel: Prisma.TransactionIsolationLevel.Serializable
+      isolationLevel: 'ReadCommitted'
     })
   } catch (error) {
     handleDatabaseError(error)
@@ -131,6 +189,10 @@ export async function getTasks(
   workspaceId: string,
   query: TaskQuery
 ) {
+    return prisma.$transaction(async tx => {
+      const access = await resolveAccess(tx, ownerId, workspaceId)
+
+
   const {
     search,
     status,
@@ -140,9 +202,8 @@ export async function getTasks(
     limit
   } = query
 
-  const where: Prisma.TaskWhereInput = {
-    ownerId, workspaceId
-  }
+  const where: Prisma.TaskWhereInput =
+        enforceAccess(() => taskReadScope(access))
 
   if (status) where.status = status
 
@@ -151,7 +212,7 @@ export async function getTasks(
   if (projectId) where.projectId = projectId
 
   if (search) {
-    where.OR = [
+    where.AND = [{ OR: [
       {
         title: {
           contains: search,
@@ -172,11 +233,11 @@ export async function getTasks(
           }
         }
       }
-    ]
+    ] }]
   }
 
-  const [tasks, total] = await prisma.$transaction([
-    prisma.task.findMany({
+  const [tasks, total] = await Promise.all([
+    tx.task.findMany({
       where,
       include: taskInclude,
       skip: (page - 1) * limit,
@@ -186,10 +247,8 @@ export async function getTasks(
         { id: 'desc' }
       ]
     }),
-    prisma.task.count({ where })
-  ], {
-    isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead
-  })
+    tx.task.count({ where })
+  ])
 
   return {
     tasks,
@@ -200,27 +259,40 @@ export async function getTasks(
       totalPages: Math.ceil(total / limit)
     }
   }
-}
+
+    }, {
+      isolationLevel: 'RepeatableRead'
+    })
+  }
+
+
 
 export async function getTaskById(
   ownerId: string,
   workspaceId: string,
   id: string
 ) {
-  const task = await prisma.task.findFirst({
-    where: {
-      id,
-      ownerId, workspaceId
-    },
-    include: taskInclude
-  })
+    return prisma.$transaction(async tx => {
+      const access = await resolveAccess(tx, ownerId, workspaceId)
 
-  if (!task) {
-    throw new TaskError(404, 'Task not found')
+      const record = await tx.task.findFirst({
+        where: {
+          id,
+          ...enforceAccess(() => taskReadScope(access))
+        },
+        include: taskInclude
+      })
+
+      if (!record) {
+        throw new TaskError(404, 'Task not found')
+      }
+
+      return record
+    }, {
+      isolationLevel: 'RepeatableRead'
+    })
   }
 
-  return task
-}
 
 export async function updateTask(
   ownerId: string,
@@ -230,11 +302,11 @@ export async function updateTask(
 ) {
   try {
     return await prisma.$transaction(async tx => {
+      await lockCrmWorkspace(tx, workspaceId)
+      const access = await resolveAccess(tx, ownerId, workspaceId)
+      const scope = enforceAccess(() => taskUpdateScope(access, isTaskStatusOnlyUpdate(data)))
       const existing = await tx.task.findFirst({
-        where: {
-          id,
-          ownerId, workspaceId
-        }
+        where: { id, AND: [scope] }
       })
 
       if (!existing) {
@@ -242,7 +314,19 @@ export async function updateTask(
       }
 
       if (data.projectId !== undefined) {
-        await verifyProject(tx, ownerId, workspaceId, data.projectId)
+
+      const parentProject = await tx.project.findFirst({
+        where: {
+          id: data.projectId,
+          ...enforceAccess(() => projectReadScope(access))
+        },
+        select: { id: true }
+      })
+
+      if (!parentProject) {
+        throw new TaskError(404, 'Project not found')
+      }
+
       }
 
       const startDate = data.startDate === undefined
@@ -266,10 +350,7 @@ export async function updateTask(
         : null
 
       return tx.task.update({
-        where: {
-          id,
-          ownerId, workspaceId
-        },
+        where: { id, AND: [scope] },
         data: {
           ...data,
           startDate,
@@ -279,7 +360,7 @@ export async function updateTask(
         include: taskInclude
       })
     }, {
-      isolationLevel: Prisma.TransactionIsolationLevel.Serializable
+      isolationLevel: 'ReadCommitted'
     })
   } catch (error) {
     handleDatabaseError(error)
@@ -291,21 +372,29 @@ export async function deleteTask(
   workspaceId: string,
   id: string
 ) {
-  try {
-    const result = await prisma.task.deleteMany({
-      where: {
-        id,
-        ownerId, workspaceId
-      }
-    })
+    try {
+      await prisma.$transaction(async tx => {
+        await lockCrmWorkspace(tx, workspaceId)
 
-    if (result.count === 0) {
-      throw new TaskError(404, 'Task not found')
+        const access = await resolveAccess(tx, ownerId, workspaceId)
+
+        enforceAccess(() => requireCrmDelete(access))
+
+        const result = await tx.task.deleteMany({
+          where: { id, workspaceId }
+        })
+
+        if (result.count === 0) {
+          throw new TaskError(404, 'Task not found')
+        }
+      }, {
+        isolationLevel: 'ReadCommitted'
+      })
+    } catch (error) {
+      handleDatabaseError(error)
     }
-  } catch (error) {
-    handleDatabaseError(error)
   }
-}
+
 
 export async function getProjectTaskSummary(
   ownerId: string,
@@ -313,12 +402,24 @@ export async function getProjectTaskSummary(
   projectId: string
 ) {
   return prisma.$transaction(async tx => {
-    await verifyProject(tx, ownerId, workspaceId, projectId)
+    const access = await resolveAccess(tx, ownerId, workspaceId)
+
+      const project = await tx.project.findFirst({
+        where: {
+          id: projectId,
+          ...enforceAccess(() => projectReadScope(access))
+        },
+        select: { id: true }
+      })
+
+      if (!project) {
+        throw new TaskError(404, 'Project not found')
+      }
 
     const groups = await tx.task.groupBy({
       by: ['status'],
       where: {
-        ownerId, workspaceId,
+        ...enforceAccess(() => taskReadScope(access)),
         projectId
       },
       _count: {

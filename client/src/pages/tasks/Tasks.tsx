@@ -1,4 +1,5 @@
-import { useWorkspaceId } from '../../hooks/useWorkspace'
+import { getAssignmentPermissions } from '../../utils/assignmentPermissions'
+import { useWorkspace, useWorkspaceId } from '../../hooks/useWorkspace'
 import SearchableSelect from '../../components/common/SearchableSelect'
 import { useEffect, useState } from 'react'
 import {
@@ -69,6 +70,9 @@ const inputClass =
 export default function Tasks() {
   const { token, logout } = useAuth()
   const workspaceId = useWorkspaceId()
+  const { activeWorkspace } = useWorkspace()
+  const role = activeWorkspace?.role
+  const permissions = getAssignmentPermissions(role)
 
   const [tasks, setTasks] = useState<Task[]>([])
   const [projects, setProjects] = useState<Project[]>([])
@@ -241,11 +245,13 @@ export default function Tasks() {
   }
 
   function openCreate() {
+    if (!permissions.canCreate) return
     setEditingTask(undefined)
     setFormOpen(true)
   }
 
   function openEdit(task: Task) {
+    if (!permissions.canEditTask) return
     setViewingTask(null)
     setEditingTask(task)
     setFormOpen(true)
@@ -283,12 +289,13 @@ export default function Tasks() {
   }
 
   function openDelete(task: Task) {
+    if (!permissions.canDelete) return
     setDeleteError('')
     setDeleteTarget(task)
   }
 
   async function confirmDelete() {
-    if (!token || !deleteTarget || deleting) return
+    if (!permissions.canDelete || !token || !deleteTarget || deleting) return
 
     setDeleting(true)
     setDeleteError('')
@@ -328,7 +335,8 @@ export default function Tasks() {
           </p>
         </div>
 
-        <button
+        {permissions.canCreate && (
+<button
           type="button"
           onClick={openCreate}
           className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
@@ -336,6 +344,7 @@ export default function Tasks() {
           <Plus size={18} />
           New Task
         </button>
+)}
       </header>
 
       <div className="max-w-xs rounded-xl border border-slate-200 bg-white p-5">
@@ -489,8 +498,8 @@ export default function Tasks() {
           <TaskTable
             tasks={tasks}
             onView={setViewingTask}
-            onEdit={openEdit}
-            onDelete={openDelete}
+            onEdit={permissions.canEditTask ? openEdit : undefined}
+            onDelete={permissions.canDelete ? openDelete : undefined}
           />
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
@@ -555,7 +564,7 @@ export default function Tasks() {
         </>
       )}
 
-      {formOpen && token && (
+      {formOpen && token && (editingTask ? permissions.canEditTask : permissions.canCreate) && (
         <TaskForm
           task={editingTask}
           token={token}
@@ -564,15 +573,24 @@ export default function Tasks() {
         />
       )}
 
-      {viewingTask && (
+      {viewingTask && token && role && (
         <TaskDetails
           task={viewingTask}
+          workspaceId={workspaceId}
+          token={token}
+          role={role}
+          onAssignmentsSaved={refresh}
           onClose={() => setViewingTask(null)}
-          onEdit={openEdit}
-        />
+          onEdit={permissions.canEditTask ? openEdit : undefined}
+
+          onStatusUpdated={updated => {
+            setViewingTask(updated)
+            refresh()
+          }}
+    />
       )}
 
-      {deleteTarget && (
+      {deleteTarget && permissions.canDelete && (
         <DeleteTaskDialog
           title={deleteTarget.title}
           deleting={deleting}

@@ -1,0 +1,358 @@
+import { prisma } from '../../config/prisma'
+import type { Prisma } from '../../generated/prisma/client'
+
+import {
+  hasPermission,
+  PERMISSIONS
+} from '../rbac/permissions'
+
+import {
+  assignmentIdSchema,
+  assignmentResourceSchema,
+  replaceAssignmentsSchema
+} from './assignment.validation'
+
+import type {
+  AssignmentResource,
+  ReplaceAssignmentsInput
+} from './assignment.validation'
+
+export class AssignmentError extends Error {
+  constructor(
+    public statusCode: number,
+    public code: string,
+    message: string
+  ) {
+    super(message)
+    this.name = 'AssignmentError'
+  }
+}
+
+async function lockWorkspace(
+  tx: Prisma.TransactionClient,
+  workspaceId: string
+) {
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "Workspace"
+    WHERE id = ${workspaceId}
+    FOR UPDATE
+  `
+
+  if (rows.length !== 1) {
+    throw new AssignmentError(
+      404, 'WORKSPACE_NOT_FOUND', 'Workspace not found'
+    )
+  }
+}
+
+async function requireAssignmentManager(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  workspaceId: string,
+  resource: AssignmentResource,
+  resourceId: string
+) {
+  const actor = await tx.workspaceMember.findUnique({
+    where: {
+      workspaceId_userId: { workspaceId, userId }
+    },
+    select: { id: true, role: true }
+  })
+
+  if (!actor) {
+    throw new AssignmentError(
+      403, 'FORBIDDEN', 'Workspace membership required'
+    )
+  }
+
+  if (hasPermission(
+    actor.role,
+    PERMISSIONS.ASSIGNMENTS_MANAGE_ALL
+  )) {
+    return { ...actor, scoped: false }
+  }
+
+  if (!hasPermission(
+    actor.role,
+    PERMISSIONS.ASSIGNMENTS_MANAGE_SCOPED
+  )) {
+    throw new AssignmentError(
+      403, 'FORBIDDEN', 'You cannot manage assignments'
+    )
+  }
+
+  const assigned = resource === 'project'
+    ? await tx.projectAssignment.findFirst({
+        where: {
+          workspaceId,
+          projectId: resourceId,
+          memberId: actor.id
+        },
+        select: { id: true }
+      })
+    : await tx.taskAssignment.findFirst({
+        where: {
+          workspaceId,
+          taskId: resourceId,
+          memberId: actor.id
+        },
+        select: { id: true }
+      })
+
+  if (!assigned) {
+    throw new AssignmentError(
+      403, 'FORBIDDEN', 'Resource is outside your assignment scope'
+    )
+  }
+
+  return { ...actor, scoped: true }
+}
+
+async function verifyResource(
+  tx: Prisma.TransactionClient,
+  workspaceId: string,
+  resource: AssignmentResource,
+  resourceId: string
+) {
+  const record = resource === 'project'
+    ? await tx.project.findFirst({
+        where: { id: resourceId, workspaceId },
+        select: { id: true }
+      })
+    : await tx.task.findFirst({
+        where: { id: resourceId, workspaceId },
+        select: { id: true }
+      })
+
+  if (!record) {
+    throw new AssignmentError(
+      404, 'RESOURCE_NOT_FOUND', 'Project or task not found'
+    )
+  }
+}
+
+async function verifyMembers(
+  tx: Prisma.TransactionClient,
+  workspaceId: string,
+  memberIds: string[]
+) {
+  const members = await tx.workspaceMember.findMany({
+    where: {
+      workspaceId,
+      id: { in: memberIds }
+    },
+    select: { id: true, role: true }
+  })
+
+  if (members.length !== memberIds.length) {
+    throw new AssignmentError(
+      400, 'INVALID_MEMBERS',
+      'One or more employees are not workspace members'
+    )
+  }
+
+  return members
+}
+
+const assignmentInclude = {
+  member: {
+    select: {
+      id: true,
+      role: true,
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true
+        }
+      }
+    }
+  }
+} as const
+
+async function readAssignments(
+  tx: Prisma.TransactionClient,
+  workspaceId: string,
+  resource: AssignmentResource,
+  resourceId: string
+) {
+  if (resource === 'project') {
+    return tx.projectAssignment.findMany({
+      where: {
+        workspaceId,
+        projectId: resourceId
+      },
+      include: assignmentInclude,
+      orderBy: [
+        { createdAt: 'asc' },
+        { id: 'asc' }
+      ]
+    })
+  }
+
+  return tx.taskAssignment.findMany({
+    where: {
+      workspaceId,
+      taskId: resourceId
+    },
+    include: assignmentInclude,
+    orderBy: [
+      { createdAt: 'asc' },
+      { id: 'asc' }
+    ]
+  })
+}
+
+function validateResource(
+  resource: AssignmentResource,
+  resourceId: string
+) {
+  if (
+    !assignmentResourceSchema.safeParse(resource).success ||
+    !assignmentIdSchema.safeParse(resourceId).success
+  ) {
+    throw new AssignmentError(
+      400, 'INVALID_RESOURCE', 'Invalid assignment resource'
+    )
+  }
+}
+
+export async function getAssignments(
+  userId: string,
+  workspaceId: string,
+  resource: AssignmentResource,
+  resourceId: string
+) {
+  validateResource(resource, resourceId)
+
+  return prisma.$transaction(async tx => {
+    await lockWorkspace(tx, workspaceId)
+
+    await requireAssignmentManager(
+      tx, userId, workspaceId, resource, resourceId
+    )
+
+    await verifyResource(
+      tx, workspaceId, resource, resourceId
+    )
+
+    return readAssignments(
+      tx, workspaceId, resource, resourceId
+    )
+  }, {
+    isolationLevel: 'ReadCommitted',
+    maxWait: 5000,
+    timeout: 10000
+  })
+}
+
+export async function replaceAssignments(
+  userId: string,
+  workspaceId: string,
+  resource: AssignmentResource,
+  resourceId: string,
+  input: ReplaceAssignmentsInput
+) {
+  validateResource(resource, resourceId)
+
+  const parsed = replaceAssignmentsSchema.safeParse(input)
+
+  if (!parsed.success) {
+    throw new AssignmentError(
+      400, 'INVALID_ASSIGNMENTS',
+      'Invalid employee assignment data'
+    )
+  }
+
+  return prisma.$transaction(async tx => {
+    await lockWorkspace(tx, workspaceId)
+
+    const actor = await requireAssignmentManager(
+      tx, userId, workspaceId, resource, resourceId
+    )
+
+    await verifyResource(
+      tx, workspaceId, resource, resourceId
+    )
+
+    let memberIds = parsed.data.memberIds
+
+    const requested = await verifyMembers(
+      tx, workspaceId, memberIds
+    )
+
+    if (actor.scoped) {
+      if (requested.some(member => member.role !== 'USER')) {
+        throw new AssignmentError(
+          403, 'FORBIDDEN',
+          'Sub Admins can only assign regular employees'
+        )
+      }
+
+      const existing = await readAssignments(
+        tx, workspaceId, resource, resourceId
+      )
+
+      const protectedIds = existing
+        .filter(row => row.member.role !== 'USER')
+        .map(row => row.memberId)
+
+      memberIds = [...new Set([
+        ...protectedIds,
+        ...memberIds
+      ])]
+    }
+
+    if (resource === 'project') {
+      await tx.projectAssignment.deleteMany({
+        where: {
+          workspaceId,
+          projectId: resourceId,
+          ...(memberIds.length
+            ? { memberId: { notIn: memberIds } }
+            : {})
+        }
+      })
+
+      if (memberIds.length) {
+        await tx.projectAssignment.createMany({
+          data: memberIds.map(memberId => ({
+            workspaceId,
+            projectId: resourceId,
+            memberId
+          })),
+          skipDuplicates: true
+        })
+      }
+    } else {
+      await tx.taskAssignment.deleteMany({
+        where: {
+          workspaceId,
+          taskId: resourceId,
+          ...(memberIds.length
+            ? { memberId: { notIn: memberIds } }
+            : {})
+        }
+      })
+
+      if (memberIds.length) {
+        await tx.taskAssignment.createMany({
+          data: memberIds.map(memberId => ({
+            workspaceId,
+            taskId: resourceId,
+            memberId
+          })),
+          skipDuplicates: true
+        })
+      }
+    }
+
+    return readAssignments(
+      tx, workspaceId, resource, resourceId
+    )
+  }, {
+    isolationLevel: 'ReadCommitted',
+    maxWait: 5000,
+    timeout: 10000
+  })
+}

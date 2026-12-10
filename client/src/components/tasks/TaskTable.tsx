@@ -15,8 +15,8 @@ import {
 interface Props {
   tasks: Task[]
   onView: (task: Task) => void
-  onEdit: (task: Task) => void
-  onDelete: (task: Task) => void
+  onEdit?: (task: Task) => void
+  onDelete?: (task: Task) => void
 }
 
 function formatDate(value: string | null) {
@@ -64,7 +64,7 @@ export default function TaskTable({
         </h3>
 
         <p className="mt-1 text-sm text-slate-500">
-          Create a task or change your search filters.
+          No accessible tasks match your filters.
         </p>
       </div>
     )
@@ -152,7 +152,8 @@ export default function TaskTable({
                     <Eye size={17} />
                   </button>
 
-                  <button
+                  {onEdit && (
+<button
                     type="button"
                     title="Edit task"
                     aria-label={`Edit ${task.title}`}
@@ -161,8 +162,10 @@ export default function TaskTable({
                   >
                     <Pencil size={17} />
                   </button>
+)}
 
-                  <button
+                  {onDelete && (
+<button
                     type="button"
                     title="Delete task"
                     aria-label={`Delete ${task.title}`}
@@ -171,6 +174,7 @@ export default function TaskTable({
                   >
                     <Trash2 size={17} />
                   </button>
+)}
                 </div>
               </td>
             </tr>

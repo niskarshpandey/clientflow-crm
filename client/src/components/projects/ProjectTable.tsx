@@ -15,8 +15,8 @@ import {
 interface Props {
   projects: Project[]
   onView: (project: Project) => void
-  onEdit: (project: Project) => void
-  onDelete: (project: Project) => void
+  onEdit?: (project: Project) => void
+  onDelete?: (project: Project) => void
 }
 
 function formatBudget(value: string) {
@@ -52,7 +52,7 @@ export default function ProjectTable({
           No projects found
         </h3>
         <p className="mt-2 text-sm text-slate-500">
-          Create a project or change your filters.
+          No accessible projects match your filters.
         </p>
       </div>
     )
@@ -153,7 +153,8 @@ export default function ProjectTable({
                       <Eye size={17} />
                     </button>
 
-                    <button
+                    {onEdit && (
+<button
                       type="button"
                       title="Edit project"
                       aria-label={`Edit ${project.name}`}
@@ -162,8 +163,10 @@ export default function ProjectTable({
                     >
                       <Pencil size={17} />
                     </button>
+)}
 
-                    <button
+                    {onDelete && (
+<button
                       type="button"
                       title="Delete project"
                       aria-label={`Delete ${project.name}`}
@@ -172,6 +175,7 @@ export default function ProjectTable({
                     >
                       <Trash2 size={17} />
                     </button>
+)}
 
                   </div>
                 </td>

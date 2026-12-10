@@ -1,3 +1,5 @@
+import AssignmentPanel from '../assignments/AssignmentPanel'
+import type { AssignmentRole } from '../../types/assignment'
 import ProjectTaskProgress from '../tasks/ProjectTaskProgress'
 import {
   X,
@@ -13,9 +15,13 @@ import {
 } from './ProjectBadges'
 
 interface Props {
+  workspaceId: string
+  token: string
+  role: AssignmentRole
+  onAssignmentsSaved: () => void
   project: Project
   onClose: () => void
-  onEdit: (project: Project) => void
+  onEdit?: (project: Project) => void
 }
 
 function formatDate(value: string | null) {
@@ -32,7 +38,11 @@ function formatDate(value: string | null) {
 export default function ProjectDetails({
   project,
   onClose,
-  onEdit
+  onEdit,
+  workspaceId,
+  token,
+  role,
+  onAssignmentsSaved
 }: Props) {
   const budget = new Intl.NumberFormat('en-IN', {
     style: 'currency',
@@ -118,6 +128,16 @@ export default function ProjectDetails({
 
           <ProjectTaskProgress projectId={project.id} />
 
+          <AssignmentPanel
+            workspaceId={workspaceId}
+            resource="project"
+            resourceId={project.id}
+            token={token}
+            role={role}
+            onSaved={onAssignmentsSaved}
+          />
+
+
           <div className="flex justify-end gap-3 border-t border-slate-200 pt-5">
             <button
               type="button"
@@ -127,7 +147,8 @@ export default function ProjectDetails({
               Close
             </button>
 
-            <button
+            {onEdit && (
+<button
               type="button"
               onClick={() => onEdit(project)}
               className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
@@ -135,6 +156,7 @@ export default function ProjectDetails({
               <Pencil size={16} />
               Edit Project
             </button>
+)}
           </div>
 
         </div>

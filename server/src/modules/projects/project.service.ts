@@ -1,3 +1,57 @@
+
+import {
+  CrmAccessError,
+  resolveCrmAccess,
+  projectReadScope,
+  taskReadScope,
+  projectUpdateScope,
+  taskUpdateScope,
+  requireCrmCreate,
+  requireCrmDelete,
+  isTaskStatusOnlyUpdate
+} from '../rbac/crm-access'
+
+async function resolveAccess(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  workspaceId: string
+) {
+  try {
+    return await resolveCrmAccess(tx, userId, workspaceId)
+  } catch (error) {
+    if (error instanceof CrmAccessError) {
+      throw new ProjectError(403, error.message)
+    }
+    throw error
+  }
+}
+
+function enforceAccess<T>(action: () => T): T {
+  try {
+    return action()
+  } catch (error) {
+    if (error instanceof CrmAccessError) {
+      throw new ProjectError(403, error.message)
+    }
+    throw error
+  }
+}
+
+async function lockCrmWorkspace(
+  tx: Prisma.TransactionClient,
+  workspaceId: string
+) {
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "Workspace"
+    WHERE id = ${workspaceId}
+    FOR UPDATE
+  `
+
+  if (rows.length !== 1) {
+    throw new ProjectError(404, 'Workspace not found')
+  }
+}
+
 ﻿import { prisma } from '../../config/prisma'
 import type { Prisma } from '../../generated/prisma/client'
 
@@ -99,6 +153,9 @@ export async function createProject(
 ) {
   try {
     return await prisma.$transaction(async tx => {
+      await lockCrmWorkspace(tx, workspaceId)
+      const access = await resolveAccess(tx, ownerId, workspaceId)
+      enforceAccess(() => requireCrmCreate(access))
       await verifyClient(tx, ownerId, workspaceId, data.clientId)
 
       const startDate = data.startDate
@@ -111,7 +168,7 @@ export async function createProject(
 
       validateDates(startDate, dueDate)
 
-      return tx.project.create({
+      const created = await tx.project.create({
         data: {
           ...data,
           ownerId, workspaceId,
@@ -123,8 +180,20 @@ export async function createProject(
         },
         include: projectInclude
       })
+
+      if (access.role === 'SUB_ADMIN') {
+        await tx.projectAssignment.create({
+          data: {
+            workspaceId,
+            projectId: created.id,
+            memberId: access.memberId
+          }
+        })
+      }
+
+      return created
     }, {
-      isolationLevel: 'Serializable'
+      isolationLevel: 'ReadCommitted'
     })
   } catch (error) {
     handleDatabaseError(error)
@@ -136,6 +205,10 @@ export async function getProjects(
   workspaceId: string,
   query: ProjectQueryInput
 ) {
+    return prisma.$transaction(async tx => {
+      const access = await resolveAccess(tx, ownerId, workspaceId)
+
+
   const {
     search,
     status,
@@ -145,16 +218,15 @@ export async function getProjects(
     limit
   } = query
 
-  const where: Prisma.ProjectWhereInput = {
-    ownerId, workspaceId
-  }
+  const where: Prisma.ProjectWhereInput =
+        enforceAccess(() => projectReadScope(access))
 
   if (status) where.status = status
   if (priority) where.priority = priority
   if (clientId) where.clientId = clientId
 
   if (search) {
-    where.OR = [
+    where.AND = [{ OR: [
       {
         name: {
           contains: search,
@@ -183,11 +255,11 @@ export async function getProjects(
           }
         }
       }
-    ]
+    ] }]
   }
 
-  const [projects, total] = await prisma.$transaction([
-    prisma.project.findMany({
+  const [projects, total] = await Promise.all([
+    tx.project.findMany({
       where,
       skip: (page - 1) * limit,
       take: limit,
@@ -198,7 +270,7 @@ export async function getProjects(
       include: projectInclude
     }),
 
-    prisma.project.count({ where })
+    tx.project.count({ where })
   ])
 
   return {
@@ -210,27 +282,40 @@ export async function getProjects(
       totalPages: Math.ceil(total / limit)
     }
   }
-}
+
+    }, {
+      isolationLevel: 'RepeatableRead'
+    })
+  }
+
+
 
 export async function getProjectById(
   ownerId: string,
   workspaceId: string,
   id: string
 ) {
-  const project = await prisma.project.findFirst({
-    where: {
-      id,
-      ownerId, workspaceId
-    },
-    include: projectInclude
-  })
+    return prisma.$transaction(async tx => {
+      const access = await resolveAccess(tx, ownerId, workspaceId)
 
-  if (!project) {
-    throw new ProjectError(404, 'Project not found')
+      const record = await tx.project.findFirst({
+        where: {
+          id,
+          ...enforceAccess(() => projectReadScope(access))
+        },
+        include: projectInclude
+      })
+
+      if (!record) {
+        throw new ProjectError(404, 'Project not found')
+      }
+
+      return record
+    }, {
+      isolationLevel: 'RepeatableRead'
+    })
   }
 
-  return project
-}
 
 export async function updateProject(
   ownerId: string,
@@ -240,11 +325,11 @@ export async function updateProject(
 ) {
   try {
     return await prisma.$transaction(async tx => {
+      await lockCrmWorkspace(tx, workspaceId)
+      const access = await resolveAccess(tx, ownerId, workspaceId)
+      const scope = enforceAccess(() => projectUpdateScope(access))
       const existing = await tx.project.findFirst({
-        where: {
-          id,
-          ownerId, workspaceId
-        }
+        where: { id, AND: [scope] }
       })
 
       if (!existing) {
@@ -276,10 +361,7 @@ export async function updateProject(
         : null
 
       return tx.project.update({
-        where: {
-          id,
-          ownerId, workspaceId
-        },
+        where: { id, AND: [scope] },
         data: {
           ...data,
           startDate,
@@ -289,7 +371,7 @@ export async function updateProject(
         include: projectInclude
       })
     }, {
-      isolationLevel: 'Serializable'
+      isolationLevel: 'ReadCommitted'
     })
   } catch (error) {
     handleDatabaseError(error)
@@ -301,18 +383,25 @@ export async function deleteProject(
   workspaceId: string,
   id: string
 ) {
-  try {
-    const result = await prisma.project.deleteMany({
-      where: {
-        id,
-        ownerId, workspaceId
-      }
-    })
+    try {
+      await prisma.$transaction(async tx => {
+        await lockCrmWorkspace(tx, workspaceId)
 
-    if (result.count === 0) {
-      throw new ProjectError(404, 'Project not found')
+        const access = await resolveAccess(tx, ownerId, workspaceId)
+
+        enforceAccess(() => requireCrmDelete(access))
+
+        const result = await tx.project.deleteMany({
+          where: { id, workspaceId }
+        })
+
+        if (result.count === 0) {
+          throw new ProjectError(404, 'Project not found')
+        }
+      }, {
+        isolationLevel: 'ReadCommitted'
+      })
+    } catch (error) {
+      handleDatabaseError(error)
     }
-  } catch (error) {
-    handleDatabaseError(error)
   }
-}
