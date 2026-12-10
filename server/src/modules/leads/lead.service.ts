@@ -1,3 +1,4 @@
+import { auditFields, recordAudit } from '../audit/audit.service'
 import { canReadFinancial, canWriteFinancial, redactFinancial } from '../rbac/financial-access'
 import { resolveCrmAccess } from '../rbac/crm-access'
 import { resolveContactScope, type ContactOperation } from '../rbac/contact-access'
@@ -55,6 +56,7 @@ export async function createLead(
           ownerId, workspaceId
         }
       })
+    await recordAudit(tx, ownerId, workspaceId, created.id, { entity: 'Lead', action: 'CREATED', metadata: { status: created.status } })
     return redactFinancial(created, 'value', canReadFinancial(access.role))
   }, {
     isolationLevel: 'ReadCommitted'
@@ -159,6 +161,9 @@ export async function updateLead(
     if (data.value !== undefined && !canWriteFinancial(access.role)) throw new LeadError(403, 'Financial write forbidden')
 
     try {
+        const existing = await tx.lead.findFirstOrThrow({
+          where: { id, ...scope }, select: { status: true }
+        })
         const updated = await tx.lead.update({
           where: {
             id,
@@ -166,6 +171,10 @@ export async function updateLead(
           },
           data
         })
+        const fields = auditFields(data)
+        await recordAudit(tx, ownerId, workspaceId, updated.id, existing.status !== updated.status
+          ? { entity: 'Lead', action: 'STATUS_CHANGED', metadata: { from: existing.status, to: updated.status, fields } }
+          : { entity: 'Lead', action: 'UPDATED', metadata: { fields } })
         return redactFinancial(updated, 'value', canReadFinancial(access.role))
       } catch (error) {
         if (
@@ -192,6 +201,9 @@ export async function deleteLead(
   return prisma.$transaction(async tx => {
     const scope = await contactScope(tx, ownerId, workspaceId, 'delete')
 
+    const target = await tx.lead.findFirst({ where: { id, ...scope }, select: { id: true } })
+    if (!target) throw new LeadError(404, 'Lead not found')
+    await recordAudit(tx, ownerId, workspaceId, target.id, { entity: 'Lead', action: 'DELETED', metadata: {} })
     const result = await tx.lead.deleteMany({
         where: {
           id,

@@ -1,3 +1,4 @@
+import { auditFields, recordAudit } from '../audit/audit.service'
 import { resolveContactScope } from '../rbac/contact-access'
 import { canReadFinancial, canWriteFinancial, redactFinancial } from '../rbac/financial-access'
 
@@ -196,6 +197,7 @@ export async function createProject(
         })
       }
 
+      await recordAudit(tx, ownerId, workspaceId, created.id, { entity: 'Project', action: 'CREATED', metadata: { status: created.status } })
       return redactFinancial(created, 'budget', canReadFinancial(access.role))
     }, {
       isolationLevel: 'ReadCommitted'
@@ -376,6 +378,10 @@ export async function updateProject(
         },
         include: projectInclude
       })
+      const fields = auditFields(data)
+      await recordAudit(tx, ownerId, workspaceId, updated.id, existing.status !== updated.status
+        ? { entity: 'Project', action: 'STATUS_CHANGED', metadata: { from: existing.status, to: updated.status, fields } }
+        : { entity: 'Project', action: 'UPDATED', metadata: { fields } })
       return redactFinancial(updated, 'budget', canReadFinancial(access.role))
     }, {
       isolationLevel: 'ReadCommitted'
@@ -398,6 +404,9 @@ export async function deleteProject(
 
         enforceAccess(() => requireCrmDelete(access))
 
+        const target = await tx.project.findFirst({ where: { id, workspaceId }, select: { id: true } })
+        if (!target) throw new ProjectError(404, 'Project not found')
+        await recordAudit(tx, ownerId, workspaceId, target.id, { entity: 'Project', action: 'DELETED', metadata: {} })
         const result = await tx.project.deleteMany({
           where: { id, workspaceId }
         })

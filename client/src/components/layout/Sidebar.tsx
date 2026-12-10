@@ -1,6 +1,7 @@
 import { useContactAccess } from '../../hooks/useWorkspace'
 import { Building2 } from 'lucide-react'
 import {
+  History,
   LayoutDashboard,
   Users,
   ContactRound,
@@ -15,6 +16,7 @@ import WorkspaceSwitcher from './WorkspaceSwitcher'
 
 const navigation = [
   { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
+  { name: 'Activity History', path: '/activity', icon: History },
   { name: 'Leads', path: '/leads', icon: ContactRound },
   { name: 'Clients', path: '/clients', icon: Users },
   { name: 'Projects', path: '/projects', icon: FolderKanban },

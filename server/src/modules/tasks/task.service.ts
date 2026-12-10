@@ -1,3 +1,4 @@
+import { auditFields, recordAudit } from '../audit/audit.service'
 
 import {
   CrmAccessError,
@@ -175,6 +176,7 @@ export async function createTask(
         })
       }
 
+      await recordAudit(tx, ownerId, workspaceId, created.id, { entity: 'Task', action: 'CREATED', metadata: { status: created.status } })
       return created
     }, {
       isolationLevel: 'ReadCommitted'
@@ -349,7 +351,7 @@ export async function updateTask(
         ? existing.completedAt ?? new Date()
         : null
 
-      return tx.task.update({
+      const updated = await tx.task.update({
         where: { id, AND: [scope] },
         data: {
           ...data,
@@ -359,6 +361,11 @@ export async function updateTask(
         },
         include: taskInclude
       })
+      const fields = auditFields(data)
+      await recordAudit(tx, ownerId, workspaceId, updated.id, existing.status !== updated.status
+        ? { entity: 'Task', action: 'STATUS_CHANGED', metadata: { from: existing.status, to: updated.status, fields } }
+        : { entity: 'Task', action: 'UPDATED', metadata: { fields } })
+      return updated
     }, {
       isolationLevel: 'ReadCommitted'
     })
@@ -380,6 +387,9 @@ export async function deleteTask(
 
         enforceAccess(() => requireCrmDelete(access))
 
+        const target = await tx.task.findFirst({ where: { id, workspaceId }, select: { id: true } })
+        if (!target) throw new TaskError(404, 'Task not found')
+        await recordAudit(tx, ownerId, workspaceId, target.id, { entity: 'Task', action: 'DELETED', metadata: {} })
         const result = await tx.task.deleteMany({
           where: { id, workspaceId }
         })

@@ -984,6 +984,11 @@ test('Workspace creation, membership and isolation', async () => {
               AND "workspaceId" = ANY($2::text[])
           `, [userIds, workspaceIds])
 
+          await db.query(
+            'DELETE FROM "AuditLog" WHERE "workspaceId"=ANY($1::text[]) AND "actorUserId"=ANY($2::text[])',
+            [workspaceIds, userIds]
+          )
+
           await db.query(`
             DELETE FROM "Workspace"
             WHERE id = ANY($1::text[])

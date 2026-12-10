@@ -1,3 +1,4 @@
+import { recordAudit } from '../audit/audit.service'
 import { prisma } from '../../config/prisma'
 
 import {
@@ -141,7 +142,8 @@ export async function manageMember(
         data: { status: 'EXPIRED' }
       })
 
-      await tx.workspaceInvitation.updateMany({
+      const cancelled = await tx.workspaceInvitation.updateManyAndReturn({
+        select: { id: true },
         where: {
           workspaceId,
           invitedById: target.userId,
@@ -152,9 +154,17 @@ export async function manageMember(
           cancelledAt: now
         }
       })
+      for (const invitation of cancelled) {
+        await recordAudit(tx, userId, workspaceId, invitation.id, { entity: 'WorkspaceInvitation', action: 'CANCELLED', metadata: {} })
+      }
     }
 
     if (action.type === 'UPDATE_ROLE') {
+      if (target.role !== action.input.role) {
+        await recordAudit(tx, userId, workspaceId, target.id, {
+          entity: 'WorkspaceMember', action: 'ROLE_CHANGED', metadata: { from: target.role, to: action.input.role }
+        })
+      }
       const member = await tx.workspaceMember.update({
         where: { id: target.id },
         data: {
@@ -182,6 +192,9 @@ export async function manageMember(
       } as const
     }
 
+    await recordAudit(tx, userId, workspaceId, target.id, {
+      entity: 'WorkspaceMember', action: 'REMOVED', metadata: { role: target.role }
+    })
     await tx.workspaceMember.delete({
       where: { id: target.id }
     })

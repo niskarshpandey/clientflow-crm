@@ -1,3 +1,4 @@
+import { recordAudit } from '../audit/audit.service'
 import { randomUUID } from 'node:crypto'
 import { prisma } from '../../config/prisma'
 
@@ -65,24 +66,27 @@ export async function createWorkspace(
   userId: string,
   input: CreateWorkspaceInput
 ) {
-  const workspace = await prisma.workspace.create({
-    data: {
-      name: input.name,
-      slug: 'workspace-' + randomUUID(),
-      members: {
-        create: {
-          userId,
-          role: 'ADMIN'
+  return prisma.$transaction(async tx => {
+    const workspace = await tx.workspace.create({
+      data: {
+        name: input.name,
+        slug: 'workspace-' + randomUUID(),
+        members: {
+          create: {
+            userId,
+            role: 'ADMIN'
+          }
         }
-      }
-    },
-    select: workspaceSelect
-  })
+      },
+      select: workspaceSelect
+    })
 
-  return {
-    ...workspace,
-    role: 'ADMIN' as const
-  }
+    await recordAudit(tx, userId, workspace.id, workspace.id, { entity: 'Workspace', action: 'CREATED', metadata: {} })
+    return {
+      ...workspace,
+      role: 'ADMIN' as const
+    }
+  })
 }
 
 export async function getWorkspace(

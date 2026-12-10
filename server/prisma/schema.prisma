@@ -259,6 +259,7 @@ enum WorkspaceRole {
 }
 
 model Workspace {
+  auditLogs   AuditLog[]
   invitations WorkspaceInvitation[]
   id          String                @id @default(uuid())
   name        String
@@ -348,6 +349,56 @@ model EmailVerificationToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([expiresAt])
+}
+
+enum AuditEntity {
+  Lead
+  Client
+  Project
+  Task
+  Workspace
+  WorkspaceMember
+  WorkspaceInvitation
+}
+
+enum AuditAction {
+  CREATED
+  UPDATED
+  DELETED
+  STATUS_CHANGED
+  CONVERTED
+  ASSIGNMENTS_CHANGED
+  RENAMED
+  INVITED
+  CANCELLED
+  ACCEPTED
+  ROLE_CHANGED
+  REMOVED
+}
+
+// IDs and labels are historical snapshots. Only the owning workspace is a durable FK.
+model AuditLog {
+  position    BigInt        @default(autoincrement())
+  id          String        @id @default(uuid()) @db.Uuid
+  workspaceId String
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  actorUserId String
+  actorRole   WorkspaceRole
+  action      AuditAction
+  entityType  AuditEntity
+  entityId    String
+  entityLabel String        @db.VarChar(40)
+  metadata    Json
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+  requestId   String?       @db.Uuid
+
+  @@index([workspaceId, position])
+  @@index([workspaceId, entityId(ops: raw("text_pattern_ops"))], map: "AuditLog_entity_prefix_idx")
+  @@index([workspaceId, createdAt, id])
+  @@index([workspaceId, actorUserId, createdAt])
+  @@index([workspaceId, action, createdAt])
+  @@index([workspaceId, entityType, entityId, createdAt])
+  @@unique([workspaceId, requestId, entityType, entityId, action], map: "AuditLog_request_event_key")
 }
 
 model ProjectAssignmentVersion {

@@ -1,3 +1,4 @@
+import { recordAudit } from '../audit/audit.service'
 ﻿import { prisma } from '../../config/prisma'
 
 import {
@@ -47,6 +48,7 @@ export async function renameWorkspace(
       }
     })
 
+    await recordAudit(tx, userId, workspaceId, workspace.id, { entity: 'Workspace', action: 'RENAMED', metadata: {} })
     return {
       ...workspace,
       role: membership.role

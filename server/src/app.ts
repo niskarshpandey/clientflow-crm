@@ -1,3 +1,4 @@
+import { auditRequestContext } from './modules/audit/audit.service'
 import { errorHandler } from './middlewares/error.middleware'
 import { env } from './config/env'
 import express from 'express'
@@ -11,6 +12,7 @@ import leadRouter from './modules/leads/lead.routes'
 import clientRouter from './modules/clients/client.routes'
 import projectRouter from './modules/projects/project.routes'
 import taskRouter from './modules/tasks/task.routes'
+import activityRouter from './modules/audit/activity.routes'
 import dashboardRouter from './modules/dashboard/dashboard.routes'
 import settingsRouter from './modules/settings/settings.routes'
 import workspaceRouter from './modules/workspaces/workspace.routes'
@@ -20,6 +22,7 @@ const app = express()
 app.disable('x-powered-by')
 
 app.use(helmet())
+app.use(auditRequestContext)
 
 app.use(cors({
   origin: env.CLIENT_URL
@@ -73,6 +76,7 @@ app.use('/api/leads', leadRouter)
 app.use('/api/clients', clientRouter)
 app.use('/api/projects', projectRouter)
 app.use('/api/tasks', taskRouter)
+app.use('/api/activity', activityRouter)
 app.use('/api/dashboard', dashboardRouter)
 app.use('/api/settings', settingsRouter)
 app.use('/api/workspaces', workspaceRouter)

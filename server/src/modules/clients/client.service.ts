@@ -1,3 +1,4 @@
+import { auditFields, recordAudit } from '../audit/audit.service'
 import { resolveContactScope, type ContactOperation } from '../rbac/contact-access'
 import { CrmAccessError } from '../rbac/crm-access'
 import { prisma } from '../../config/prisma'
@@ -48,12 +49,14 @@ export async function createClient(
   return prisma.$transaction(async tx => {
     await contactScope(tx, ownerId, workspaceId, 'create')
 
-    return tx.client.create({
+    const created = await tx.client.create({
         data: {
           ...data,
           ownerId, workspaceId
         }
       })
+    await recordAudit(tx, ownerId, workspaceId, created.id, { entity: 'Client', action: 'CREATED', metadata: { status: created.status } })
+    return created
   }, {
     isolationLevel: 'ReadCommitted'
   })
@@ -147,10 +150,18 @@ export async function updateClient(
     const scope = await contactScope(tx, ownerId, workspaceId, 'update')
 
     try {
-        return await tx.client.update({
+        const existing = await tx.client.findFirstOrThrow({
+          where: { id, ...scope }, select: { status: true }
+        })
+        const updated = await tx.client.update({
           where: { id, ...scope },
           data
         })
+        const fields = auditFields(data)
+        await recordAudit(tx, ownerId, workspaceId, updated.id, existing.status !== updated.status
+          ? { entity: 'Client', action: 'STATUS_CHANGED', metadata: { from: existing.status, to: updated.status, fields } }
+          : { entity: 'Client', action: 'UPDATED', metadata: { fields } })
+        return updated
       } catch (error) {
         if (
           typeof error === 'object' &&
@@ -177,6 +188,9 @@ export async function deleteClient(
     const scope = await contactScope(tx, ownerId, workspaceId, 'delete')
 
     try {
+        const target = await tx.client.findFirst({ where: { id, ...scope }, select: { id: true } })
+        if (!target) throw new ClientError(404, 'Client not found')
+        await recordAudit(tx, ownerId, workspaceId, target.id, { entity: 'Client', action: 'DELETED', metadata: {} })
         const result = await tx.client.deleteMany({
           where: {
             id,
@@ -262,7 +276,7 @@ export async function convertLeadToClient(
         )
       }
 
-      return tx.client.create({
+      const converted = await tx.client.create({
         data: {
           ...validated.data,
           ownerId, workspaceId,
@@ -270,6 +284,8 @@ export async function convertLeadToClient(
           leadId
         }
       })
+      await recordAudit(tx, ownerId, workspaceId, lead.id, { entity: 'Lead', action: 'CONVERTED', metadata: {} })
+      return converted
     }, {
       // Membership and lead reads must see commits made while waiting for the workspace lock.
       isolationLevel: 'ReadCommitted'

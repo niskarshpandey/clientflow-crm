@@ -1,3 +1,4 @@
+import { recordAudit } from '../audit/audit.service'
 import { prisma } from '../../config/prisma'
 import {
   hasPermission,
@@ -190,6 +191,9 @@ export async function manageInvitation(
         select: invitationSelect
       })
 
+      await recordAudit(tx, userId, workspaceId, invitation.id, {
+        entity: 'WorkspaceInvitation', action: 'INVITED', metadata: { role: invitation.role }
+      })
       return {
         status: 'CREATED',
         data: invitation,
@@ -228,6 +232,7 @@ export async function manageInvitation(
       select: invitationSelect
     })
 
+    await recordAudit(tx, userId, workspaceId, cancelled.id, { entity: 'WorkspaceInvitation', action: 'CANCELLED', metadata: {} })
     return {
       status: 'CANCELLED',
       data: cancelled

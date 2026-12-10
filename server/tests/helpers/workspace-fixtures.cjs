@@ -548,6 +548,11 @@ async function createFixtureSession() {
         WHERE "workspaceId" = ANY($1::text[])
       `, [workspaces])
 
+      await db.query(
+        'DELETE FROM "AuditLog" WHERE "workspaceId"=ANY($1::text[]) AND "actorUserId"=ANY($2::text[])',
+        [workspaces, ids]
+      )
+
       await db.query(`
         DELETE FROM "Workspace"
         WHERE id = ANY($1::text[])

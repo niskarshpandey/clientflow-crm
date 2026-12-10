@@ -1,3 +1,4 @@
+import { recordAudit } from '../audit/audit.service'
 import { createHash } from 'node:crypto'
 import { prisma } from '../../config/prisma'
 import type { Prisma } from '../../generated/prisma/client'
@@ -377,6 +378,16 @@ export async function replaceAssignments(
       })
     }
     const data = await readAssignments(tx, workspaceId, resource, resourceId)
+    const beforeIds = new Set(existing.map(row => row.memberId))
+    const afterIds = new Set(data.map(row => row.memberId))
+    const added = data.filter(row => !beforeIds.has(row.memberId)).length
+    const removed = existing.filter(row => !afterIds.has(row.memberId)).length
+    if (added || removed) {
+      await recordAudit(tx, userId, workspaceId, resourceId, {
+        entity: resource === 'project' ? 'Project' : 'Task',
+        action: 'ASSIGNMENTS_CHANGED', metadata: { added, removed }
+      })
+    }
     return { data, revision: assignmentRevision(resourceId, nextVersion, data) }
   }, {
     isolationLevel: 'ReadCommitted',

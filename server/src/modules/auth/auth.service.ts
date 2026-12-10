@@ -1,3 +1,4 @@
+import { recordAudit } from '../audit/audit.service'
 import { env } from '../../config/env'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
@@ -53,7 +54,7 @@ export async function registerUser(data: {
         }
       })
 
-      await tx.workspace.create({
+      const workspace = await tx.workspace.create({
         data: {
           name: `${user.name}'s Workspace`,
           slug: `personal-${user.id}`,
@@ -66,6 +67,7 @@ export async function registerUser(data: {
         }
       })
 
+      await recordAudit(tx, user.id, workspace.id, workspace.id, { entity: 'Workspace', action: 'CREATED', metadata: {} })
       return user
     })
   } catch (error) {

@@ -1,3 +1,4 @@
+import { recordAudit } from '../audit/audit.service'
 import { createHash } from 'node:crypto'
 import { prisma } from '../../config/prisma'
 
@@ -166,6 +167,9 @@ export async function acceptInvitation(
       }
     })
 
+    await recordAudit(tx, userId, workspaceId, invitation.id, {
+      entity: 'WorkspaceInvitation', action: 'ACCEPTED', metadata: { role: member.role }
+    })
     return {
       status: 'ACCEPTED',
       data: member

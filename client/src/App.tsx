@@ -1,4 +1,5 @@
 import { useContactAccess } from './hooks/useWorkspace'
+import ActivityHistory from './pages/ActivityHistory'
 import Team from './pages/Team'
 import AcceptInvitation from './pages/auth/AcceptInvitation'
 import EmailVerificationBanner from './components/auth/EmailVerificationBanner'
@@ -68,6 +69,7 @@ function App() {
                 element={<Workspaces />}
               />
 
+              <Route path="activity" element={<ActivityHistory />} />
               <Route path="team" element={<Team />} />
 
               <Route element={<ContactRoutes />}>
