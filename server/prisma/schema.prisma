@@ -454,6 +454,10 @@ enum NotificationType {
   TASK_ASSIGNED
   PROJECT_STATUS
   TASK_STATUS
+  TASK_DUE
+  PROJECT_DUE
+  TASK_OVERDUE
+  PROJECT_OVERDUE
   INVITATION_ACCEPTED
   ROLE_CHANGED
   MEMBER_REMOVED
@@ -478,6 +482,7 @@ model Notification {
   task Task? @relation(fields: [taskId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   readAt DateTime? @db.Timestamptz(3)
+  reminderDay DateTime? @db.Date
   eventKey String @db.VarChar(160)
 
   @@unique([memberId, eventKey])

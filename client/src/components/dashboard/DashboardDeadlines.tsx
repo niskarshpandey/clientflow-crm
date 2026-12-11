@@ -4,6 +4,7 @@
   ClipboardList
 } from 'lucide-react'
 
+import { useWorkspaceId } from '../../hooks/useWorkspace'
 import { Link } from 'react-router-dom'
 
 import type {
@@ -24,6 +25,7 @@ const formatter = new Intl.DateTimeFormat('en-IN', {
 export default function DashboardDeadlines({
   upcoming
 }: Props) {
+  const workspace = useWorkspaceId()
   const deadlines = [
     ...upcoming.projects.map(project => ({
       id: project.id,
@@ -64,9 +66,10 @@ export default function DashboardDeadlines({
           </h2>
 
           <p className="text-xs text-slate-500">
-            Today and the next 7 calendar days
+            Today and the next 7 calendar days · UTC
           </p>
         </div>
+        <Link to="/calendar" className="ml-auto text-sm font-medium text-indigo-700">Open calendar</Link>
       </div>
 
       {deadlines.length === 0 ? (
@@ -92,7 +95,7 @@ export default function DashboardDeadlines({
 
                   <div className="min-w-0">
                     <Link
-                      to={item.path}
+                      to={item.path + '?view=' + item.id + '&workspace=' + workspace}
                       className="break-words font-medium text-slate-900 hover:text-indigo-600"
                     >
                       {item.title}

@@ -1,4 +1,5 @@
 import { useContactAccess } from './hooks/useWorkspace'
+import { lazy, Suspense } from 'react'
 import Inbox from './pages/Inbox'
 import ActivityHistory from './pages/ActivityHistory'
 import Team from './pages/Team'
@@ -28,6 +29,8 @@ import { AuthProvider } from './context/AuthProvider'
 import { WorkspaceProvider } from './context/WorkspaceProvider'
 
 
+
+const Calendar = lazy(() => import('./pages/Calendar'))
 
 function ContactRoutes() {
   const { canManage } = useContactAccess()
@@ -70,6 +73,9 @@ function App() {
                 element={<Workspaces />}
               />
 
+              <Route path="calendar" element={
+                <Suspense fallback={<p role="status">Loading calendar…</p>}><Calendar /></Suspense>
+              } />
               <Route path="notifications" element={<Inbox />} />
               <Route path="activity" element={<ActivityHistory />} />
               <Route path="team" element={<Team />} />

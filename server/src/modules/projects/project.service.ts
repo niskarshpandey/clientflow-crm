@@ -378,6 +378,12 @@ export async function updateProject(
         },
         include: projectInclude
       })
+      if (existing.dueDate?.getTime() !== updated.dueDate?.getTime() ||
+          updated.status === 'COMPLETED' || updated.status === 'CANCELLED') {
+        await tx.notification.deleteMany({
+          where: { workspaceId, projectId: updated.id, reminderDay: { not: null } }
+        })
+      }
       const fields = auditFields(data)
       await recordAudit(tx, ownerId, workspaceId, updated.id, existing.status !== updated.status
         ? { entity: 'Project', action: 'STATUS_CHANGED', metadata: { from: existing.status, to: updated.status, fields } }

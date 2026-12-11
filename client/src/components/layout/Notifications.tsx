@@ -6,6 +6,8 @@ import { useAuth } from '../../hooks/useAuth'
 import { useWorkspaceId } from '../../hooks/useWorkspace'
 
 const titles = {
+  TASK_DUE: 'Task due soon', PROJECT_DUE: 'Project due soon',
+  TASK_OVERDUE: 'Task overdue', PROJECT_OVERDUE: 'Project overdue',
   TASK_ASSIGNED: 'Task assigned to you', PROJECT_ASSIGNED: 'Project assigned to you',
   TASK_STATUS: 'Task status changed', PROJECT_STATUS: 'Project status changed',
   ROLE_CHANGED: 'Your workspace role changed', MEMBER_REMOVED: 'A team member was removed',
@@ -15,6 +17,7 @@ interface Notice {
   id: string
   type: keyof typeof titles
   createdAt: string
+  reminderDay: string | null
   readAt: string | null
   priority: 'NORMAL' | 'HIGH'
   projectId: string | null
@@ -122,6 +125,7 @@ export function NoticeList({ page = 1, unread = false, move, close }: {
           <span className={item.readAt ? '' : 'font-semibold'}>{titles[item.type]}</span>
           <span className="mt-1 block text-xs text-slate-600">{(item.projectId || item.taskId) && '#' + (item.projectId ?? item.taskId)?.slice(0,8) + ' · '}
             {new Date(item.createdAt).toLocaleString()}</span>
+          {item.reminderDay && <span className="block text-xs">Due {item.reminderDay.slice(0, 10)} UTC</span>}
           {item.priority === 'HIGH' && <span className="text-xs font-medium text-amber-800">High priority</span>}
         </button>
         <button className="py-2 text-xs font-medium text-blue-700" disabled={busy} onClick={() => void mark(item, !item.readAt)}>

@@ -53,7 +53,7 @@ router.get('/', endpoint(list, async (tx, access, { page, limit, unread }) => {
   const items = await tx.notification.findMany({
     where, skip: (page - 1) * limit, take: limit,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    select: { id: true, type: true, priority: true, createdAt: true, readAt: true, projectId: true, taskId: true }
+    select: { id: true, type: true, priority: true, reminderDay: true, createdAt: true, readAt: true, projectId: true, taskId: true }
   })
   return { items, total, page, limit, unreadCount }
 }))

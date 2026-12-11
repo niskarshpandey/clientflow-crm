@@ -1,3 +1,4 @@
+import { utcDay, addDays, openStatuses } from '../calendar/dates'
 import { resolveCrmAccess, projectReadScope, taskReadScope } from '../rbac/crm-access'
 import { hasPermission, PERMISSIONS } from '../rbac/permissions'
 import { canReadFinancial, redactFinancial } from '../rbac/financial-access'
@@ -14,15 +15,8 @@ export async function getDashboardOverview(ownerId: string, workspaceId: string)
   const tasks = taskReadScope(access)
   const now = new Date()
 
-  const today = new Date(now)
-
-  today.setUTCHours(0, 0, 0, 0)
-
-  const upcomingUntil = new Date(today)
-
-  upcomingUntil.setUTCDate(
-    upcomingUntil.getUTCDate() + 8
-  )
+  const today = utcDay(now)
+  const upcomingUntil = addDays(today, 8)
 
   const [
     totalLeads,
@@ -100,7 +94,7 @@ export async function getDashboardOverview(ownerId: string, workspaceId: string)
           lt: today
         },
         status: {
-          notIn: ['COMPLETED', 'CANCELLED']
+          notIn: openStatuses()
         }
       }
     }),
@@ -236,7 +230,7 @@ export async function getDashboardOverview(ownerId: string, workspaceId: string)
     tx.project.findMany({
       where: { ...projects,
         status: {
-          notIn: ['COMPLETED', 'CANCELLED']
+          notIn: openStatuses()
         },
         dueDate: {
           gte: today,
@@ -260,7 +254,7 @@ export async function getDashboardOverview(ownerId: string, workspaceId: string)
     tx.task.findMany({
       where: { ...tasks,
         status: {
-          notIn: ['COMPLETED', 'CANCELLED']
+          notIn: openStatuses()
         },
         dueDate: {
           gte: today,
