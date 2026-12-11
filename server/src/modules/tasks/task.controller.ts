@@ -28,7 +28,7 @@ function handleError(
     })
   }
 
-  console.error('Task operation failed', error)
+  console.error('tasks request failed')
 
   return res.status(500).json({
     success: false,

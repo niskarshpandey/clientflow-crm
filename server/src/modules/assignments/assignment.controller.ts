@@ -24,7 +24,7 @@ function handleError(error: unknown, res: Response) {
     })
   }
 
-  console.error('Assignment module error:', error)
+  console.error('assignments request failed')
 
   return res.status(500).json({
     success: false,

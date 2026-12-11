@@ -1,13 +1,27 @@
-import { env } from './config/env'
+import { env, isTest } from './config/env'
+import { logEvent } from './config/observability'
+import { prisma } from './config/prisma'
+import { drain, closeProbe } from './routes/health.routes'
 import app from './app'
 
-function onListening() {
-  console.log(`ClientFlow API running at http://localhost:${env.PORT}`)
-  console.log(`Environment: ${env.NODE_ENV}`)
-}
+const server = app.listen(env.PORT, isTest ? 'localhost' : '0.0.0.0', () => logEvent('api_ready'))
+server.requestTimeout = 30000
+server.headersTimeout = 15000
 
-if (env.NODE_ENV === 'test') {
-  app.listen(env.PORT, 'localhost', onListening)
-} else {
-  app.listen(env.PORT, onListening)
+let closing = false
+function shutdown() {
+  if (closing) return
+  closing = true
+  drain()
+  logEvent('api_draining')
+  const deadline = setTimeout(() => process.exit(1), 25000)
+  deadline.unref()
+  server.close(async error => {
+    const results = await Promise.allSettled([prisma.$disconnect(), closeProbe()])
+    const failed = Boolean(error) || results.some(result => result.status === 'rejected')
+    logEvent('api_stopped', { failed })
+    process.exitCode = failed ? 1 : 0
+  })
 }
+process.once('SIGTERM', shutdown)
+process.once('SIGINT', shutdown)

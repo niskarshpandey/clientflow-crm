@@ -13,7 +13,7 @@ if (
 
 const API_URL = isTestEnvironment
   ? 'http://localhost:5001/api'
-  : configuredApiUrl || 'http://localhost:5000/api'
+  : configuredApiUrl || (import.meta.env.PROD ? '/api' : 'http://localhost:5000/api')
 
 export class ApiError extends Error {
   readonly status: number

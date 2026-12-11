@@ -1,0 +1,17 @@
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!prisma7.config.ts
+!prisma/
+!prisma/schema.prisma
+!prisma/migrations/
+!prisma/migrations/**/migration.sql
+!prisma/migrations/migration_lock.toml
+!src/
+!src/**/*.ts
+src/generated/
+src/test-db.ts
+**/.env*
+**/*.bak
+**/*.sql.dump

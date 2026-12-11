@@ -1,8 +1,13 @@
+import { isIP } from 'node:net'
+import { reminderSettings, smtpSchema, validDatabase } from './operations'
 import { assertTestDatabase } from './test-database'
 import 'dotenv/config'
 import { z } from 'zod'
 
 const envSchema = z.object({
+  ...reminderSettings,
+  DB_POOL_SIZE: z.coerce.number().int().min(1).max(100).default(10),
+  TRUSTED_PROXY_IP: z.string().default('').refine(ip => !ip || Boolean(isIP(ip))),
   NODE_ENV: z.enum([
     'development',
     'test',
@@ -47,6 +52,9 @@ const envSchema = z.object({
     .max(3600000)
     .default(900000),
 }).superRefine((config, ctx) => {
+  if (!validDatabase(config.DATABASE_URL, config.NODE_ENV === 'production')) {
+    ctx.addIssue({ code: 'custom', path: ['DATABASE_URL'], message: 'Invalid connection settings' })
+  }
   let clientUrl: URL
 
   try {
@@ -85,7 +93,11 @@ const envSchema = z.object({
       })
     }
 
-    if (config.JWT_SECRET.length < 64) {
+    if (!smtpSchema.safeParse(process.env).success) {
+      ctx.addIssue({ code: 'custom', path: ['SMTP'], message: 'Complete SMTP settings required' })
+    }
+    if (config.JWT_SECRET.length < 64 || /REPLACE|CHANGE_ME/i.test(config.JWT_SECRET) ||
+        new Set(config.JWT_SECRET).size < 12) {
       ctx.addIssue({
         code: 'custom',
         path: ['JWT_SECRET'],

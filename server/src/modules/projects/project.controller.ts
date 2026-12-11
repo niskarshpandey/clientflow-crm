@@ -20,7 +20,7 @@ function handleError(
     })
   }
 
-  console.error('Project module error:', error)
+  console.error('projects request failed')
 
   return res.status(500).json({
     success: false,

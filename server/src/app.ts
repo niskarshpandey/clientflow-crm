@@ -1,3 +1,4 @@
+import { requestLog } from './config/observability'
 import { auditRequestContext } from './modules/audit/audit.service'
 import { errorHandler } from './middlewares/error.middleware'
 import { env } from './config/env'
@@ -22,12 +23,19 @@ import workspaceRouter from './modules/workspaces/workspace.routes'
 const app = express()
 
 app.disable('x-powered-by')
+if (env.TRUSTED_PROXY_IP) app.set('trust proxy', env.TRUSTED_PROXY_IP)
 
 app.use(helmet())
 app.use(auditRequestContext)
+app.use(requestLog)
+app.use('/api', (_req, res, next) => {
+  res.set('Cache-Control', 'private, no-store')
+  next()
+})
 
 app.use(cors({
-  origin: env.CLIENT_URL
+  origin: [env.CLIENT_URL],
+  exposedHeaders: ['X-Request-Id', 'Retry-After']
 }))
 
 const apiLimiter = rateLimit({
@@ -65,6 +73,7 @@ const registerLimiter = rateLimit({
   }
 })
 
+app.use('/api/health', healthRouter)
 app.use('/api', apiLimiter)
 
 app.post('/api/auth/login', loginLimiter)
@@ -72,7 +81,6 @@ app.post('/api/auth/register', registerLimiter)
 
 app.use(express.json({ limit: '100kb' }))
 
-app.use('/api/health', healthRouter)
 app.use('/api/auth', authRouter)
 app.use('/api/leads', leadRouter)
 app.use('/api/clients', clientRouter)

@@ -1,0 +1,88 @@
+name: ClientFlow verification
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install from lockfiles
+        run: |
+          npm ci --prefix server
+          npm ci --prefix client
+          npm audit --prefix server --audit-level=high
+          npm audit --prefix client --audit-level=high
+      - name: Create ephemeral test configuration
+        run: |
+          set -euo pipefail
+          umask 077
+          password=$(openssl rand -hex 24)
+          jwt=$(openssl rand -hex 48)
+          echo "::add-mask::$password"
+          echo "::add-mask::$jwt"
+          sed -e "s/REPLACE_PASSWORD/$password/" -e "s/REPLACE_WITH_TEST_ONLY_RANDOM_SECRET/$jwt/" server/.env.test.example > server/.env.test
+          cp client/.env.test.example client/.env.test
+          export POSTGRES_PASSWORD
+          POSTGRES_PASSWORD=$(openssl rand -hex 32)
+          docker run --detach --name crm-ci --env POSTGRES_PASSWORD -p 127.0.0.1:5432:5432 postgres:17-alpine
+          for _ in {1..60}; do
+            if docker exec crm-ci pg_isready -h 127.0.0.1 -U postgres; then break; fi
+            sleep 1
+          done
+          docker exec -i crm-ci psql -v ON_ERROR_STOP=1 -U postgres <<SQL
+          CREATE ROLE clientflow_test_app LOGIN PASSWORD '$password';
+          CREATE DATABASE clientflow_test_db OWNER clientflow_test_app;
+          SQL
+      - name: Generate Prisma client and compile
+        run: |
+          npm run build --prefix server
+          npm run build --prefix client
+          npm run lint --prefix client
+      - name: Apply and verify isolated migrations
+        working-directory: server
+        run: |
+          npm run db:test:migrate
+          npm run db:test:status
+      - name: Run API tests with database identity preflight
+        working-directory: server
+        run: |
+          node scripts/start-test.cjs &
+          api=$!
+          trap 'kill "$api" 2>/dev/null || true' EXIT
+          curl --fail --retry 20 --retry-connrefused --retry-delay 1 http://localhost:5001/api/health/ready
+          npm run test:api
+      - name: Run browser tests with fresh rate limit counters
+        working-directory: client
+        run: |
+          npx playwright install --with-deps chromium
+          (cd ../server && exec node scripts/start-test.cjs) &
+          api=$!
+          node node_modules/vite/bin/vite.js --mode test --host localhost --port 5174 --strictPort &
+          web=$!
+          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          for url in http://localhost:5001/api/health/ready http://localhost:5174; do
+            curl --fail --retry 20 --retry-connrefused --retry-delay 1 --silent --show-error "$url" >/dev/null
+          done
+          npm run test:e2e
+      - name: Verify clean fixtures on the fresh database
+        run: |
+          docker exec -i crm-ci psql -U postgres -d clientflow_test_db -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF current_database() <> 'clientflow_test_db' OR EXISTS (SELECT FROM "User")
+              OR EXISTS (SELECT FROM "Workspace") OR EXISTS (SELECT FROM "Notification")
+              OR EXISTS (SELECT FROM "AuditLog") OR EXISTS (SELECT FROM "NotificationPreference")
+            THEN RAISE EXCEPTION 'Unexpected fixture state'; END IF;
+          END $$;
+          SQL

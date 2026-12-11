@@ -1,5 +1,5 @@
 import nodemailer from 'nodemailer'
-import { z } from 'zod'
+import { smtpSchema } from '../../config/operations'
 import { env } from '../../config/env'
 
 export type MailMessage = {
@@ -12,14 +12,6 @@ export type MailMessage = {
 export type MailSender = (
   message: MailMessage
 ) => Promise<void>
-
-const smtpSchema = z.object({
-  SMTP_HOST: z.string().trim().min(1),
-  SMTP_PORT: z.coerce.number().int().min(1).max(65535),
-  SMTP_USER: z.string().min(1),
-  SMTP_PASSWORD: z.string().min(1),
-  SMTP_FROM: z.string().trim().email(),
-})
 
 export class MailUnavailableError extends Error {
   constructor() {

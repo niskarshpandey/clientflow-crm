@@ -30,7 +30,7 @@ export async function getDashboardOverviewController(
     })
   } catch (error) {
     if (error instanceof CrmAccessError) return res.status(403).json({ success: false, message: error.message })
-    console.error('Dashboard overview error:', error)
+    console.error('dashboard request failed')
 
     return res.status(500).json({
       success: false,

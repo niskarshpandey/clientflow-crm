@@ -11,7 +11,7 @@ export default defineConfig({
 
   use: {
     browserName: 'chromium',
-    headless: false,
+    headless: Boolean(process.env.CI),
     viewport: {
       width: 1440,
       height: 900
