@@ -1,17 +1,8 @@
 import { useContactAccess } from './hooks/useWorkspace'
-import { lazy, Suspense } from 'react'
-import Inbox from './pages/Inbox'
-import ActivityHistory from './pages/ActivityHistory'
-import Team from './pages/Team'
+import { lazy } from 'react'
 import AcceptInvitation from './pages/auth/AcceptInvitation'
 import EmailVerificationBanner from './components/auth/EmailVerificationBanner'
 import VerifyEmail from './pages/auth/VerifyEmail'
-import Workspaces from './pages/Workspaces'
-import Settings from './pages/Settings'
-import Tasks from './pages/tasks/Tasks'
-import Projects from './pages/projects/Projects'
-import Clients from './pages/clients/Clients'
-import Leads from './pages/leads/Leads'
 import {
   BrowserRouter,
   Routes,
@@ -30,6 +21,15 @@ import { WorkspaceProvider } from './context/WorkspaceProvider'
 
 
 
+const Inbox = lazy(() => import('./pages/Inbox'))
+const ActivityHistory = lazy(() => import('./pages/ActivityHistory'))
+const Team = lazy(() => import('./pages/Team'))
+const Workspaces = lazy(() => import('./pages/Workspaces'))
+const Settings = lazy(() => import('./pages/Settings'))
+const Tasks = lazy(() => import('./pages/tasks/Tasks'))
+const Projects = lazy(() => import('./pages/projects/Projects'))
+const Clients = lazy(() => import('./pages/clients/Clients'))
+const Leads = lazy(() => import('./pages/leads/Leads'))
 const Calendar = lazy(() => import('./pages/Calendar'))
 
 function ContactRoutes() {
@@ -73,9 +73,7 @@ function App() {
                 element={<Workspaces />}
               />
 
-              <Route path="calendar" element={
-                <Suspense fallback={<p role="status">Loading calendar…</p>}><Calendar /></Suspense>
-              } />
+              <Route path="calendar" element={<Calendar />} />
               <Route path="notifications" element={<Inbox />} />
               <Route path="activity" element={<ActivityHistory />} />
               <Route path="team" element={<Team />} />

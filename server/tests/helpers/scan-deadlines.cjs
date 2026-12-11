@@ -11,9 +11,14 @@ async function main() {
   const [, , id, ownerId] = process.argv
   assert.ok(id && ownerId)
   await prisma.workspace.findFirstOrThrow({
-    where: { id, name: 'Calendar test ' + ownerId, members: {
-      some: { userId: ownerId, role: 'ADMIN', user: { email: { startsWith: 'fixture-calendar-owner-' } } }
-    } }
+    where: { id, OR: [
+      { name: 'Calendar test ' + ownerId, members: {
+        some: { userId: ownerId, role: 'ADMIN', user: { email: { startsWith: 'fixture-calendar-owner-' } } }
+      } },
+      { slug: 'personal-' + ownerId, members: {
+      some: { userId: ownerId, role: 'ADMIN', user: { email: { startsWith: 'fixture-workspace-' } } }
+      } }
+    ] }
   })
   await scanWorkspace(id, new Date(), { ahead: 2, overdue: 1 })
 }

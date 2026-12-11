@@ -222,7 +222,7 @@ function WorkspaceSession({
         const { data } = await workspaceApi.getActive(token, activeId!)
         if (cancelled || version !== requestVersion.current) return
         setState(current => current.activeWorkspace?.id === data.id &&
-          current.activeWorkspace.role !== data.role
+          (current.activeWorkspace.role !== data.role || current.activeWorkspace.name !== data.name)
           ? { ...current, activeWorkspace: data, workspaces: current.workspaces.map(
               item => item.id === data.id ? data : item
             ) }

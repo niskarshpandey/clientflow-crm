@@ -103,14 +103,6 @@ export default function Sidebar({
         })}
       </nav>
 
-      <div className="mt-5 border-t border-slate-200 pt-5">
-        <p className="text-sm font-semibold text-slate-800">
-          ClientFlow CRM
-        </p>
-        <p className="text-xs text-slate-500">
-          Development Version
-        </p>
-      </div>
     </aside>
   )
 }

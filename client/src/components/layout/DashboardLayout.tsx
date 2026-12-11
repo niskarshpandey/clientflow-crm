@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import Notifications from './Notifications'
 import GlobalSearch from './GlobalSearch'
 import { Outlet, useNavigate } from 'react-router-dom'
@@ -178,7 +178,14 @@ export default function DashboardLayout() {
 
         <main className="min-w-0 p-3 sm:p-6 lg:p-8">
           {workspaceReady && activeWorkspace ? (
-            <Outlet key={`${activeWorkspace.id}:${activeWorkspace.role}`} />
+            <Suspense key={`${activeWorkspace.id}:${activeWorkspace.role}`} fallback={
+              <div role="status" className="space-y-4 rounded-xl bg-white p-6">
+                <span className="sr-only">Loading page…</span>
+                {[1, 2, 3].map(n => <div key={n} className="h-12 rounded-lg bg-slate-100 motion-safe:animate-pulse" />)}
+              </div>
+            }>
+              <Outlet />
+            </Suspense>
           ) : (
             <section
               aria-busy={isLoading || isSwitching}

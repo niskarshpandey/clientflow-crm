@@ -125,7 +125,7 @@ export default function ActivityHistory() {
   const query = params.toString()
   return <div className="mx-auto max-w-5xl space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-4"><div className="flex items-center gap-3"><span className="rounded-xl bg-indigo-100 p-3 text-indigo-700"><History /></span>
-      <div><h1 className="text-2xl font-bold tracking-tight text-slate-900">Activity History</h1><p className="text-sm text-slate-600">{activeWorkspace.name}</p></div></div>
+      <div><h1 className="text-2xl font-bold tracking-tight text-slate-900">Activity History</h1><p className="break-all text-sm text-slate-600">{activeWorkspace.name}</p></div></div>
       <button className={button} onClick={() => { firstPage(); setRefresh(n => n+1) }}><RefreshCw size={16}/>Refresh</button></header>
     <form onSubmit={apply} className="rounded-2xl border border-slate-200 bg-white p-4">
       <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold"><SlidersHorizontal size={16}/>Filter activity</h2>
@@ -135,7 +135,7 @@ export default function ActivityHistory() {
         <label>Action<select className={input} value={draft.action} onChange={e => change('action',e.target.value)}><option value="">All actions</option>{actions.map(x => <option key={x} value={x}>{verbs[x]}</option>)}</select></label>
         <label>Start date (UTC)<input className={input} type="date" value={draft.start} max={draft.end || undefined} onChange={e => change('start',e.target.value)}/></label>
         <label>End date (UTC)<input className={input} type="date" value={draft.end} min={draft.start || undefined} onChange={e => change('end',e.target.value)}/></label>
-        {admin && <label>Actor ID<input className={input} placeholder="Member UUID" value={draft.actor} maxLength={36} onChange={e => change('actor',e.target.value.trim())}/></label>}
+        {admin && <label>Actor ID<input className={input} placeholder="User UUID" value={draft.actor} maxLength={36} onChange={e => change('actor',e.target.value.trim())}/></label>}
         <label>Events per page<select className={input} value={draft.limit} onChange={e => change('limit',e.target.value)}>{[5,10,20,50].map(n => <option key={n}>{n}</option>)}</select></label>
       </div>
       <div className="mt-4 flex gap-2"><button className="min-h-10 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700">Apply filters</button>

@@ -19,15 +19,6 @@ export async function getDashboardOverview(ownerId: string, workspaceId: string)
   const upcomingUntil = addDays(today, 8)
 
   const [
-    totalLeads,
-    wonLeads,
-    lostLeads,
-    totalClients,
-    activeClients,
-    totalProjects,
-    activeProjects,
-    totalTasks,
-    completedTasks,
     overdueTasks,
     openPipeline,
     wonPipeline,
@@ -42,52 +33,6 @@ export async function getDashboardOverview(ownerId: string, workspaceId: string)
     upcomingProjects,
     upcomingTasks
   ] = await Promise.all([
-    tx.lead.count({
-      where: { ...contacts }
-    }),
-
-    tx.lead.count({
-      where: { ...contacts,
-        status: 'WON'
-      }
-    }),
-
-    tx.lead.count({
-      where: { ...contacts,
-        status: 'LOST'
-      }
-    }),
-
-    tx.client.count({
-      where: { ...contacts }
-    }),
-
-    tx.client.count({
-      where: { ...contacts,
-        status: 'ACTIVE'
-      }
-    }),
-
-    tx.project.count({
-      where: { ...projects }
-    }),
-
-    tx.project.count({
-      where: { ...projects,
-        status: 'IN_PROGRESS'
-      }
-    }),
-
-    tx.task.count({
-      where: { ...tasks }
-    }),
-
-    tx.task.count({
-      where: { ...tasks,
-        status: 'COMPLETED'
-      }
-    }),
-
     tx.task.count({
       where: { ...tasks,
         dueDate: {
@@ -282,10 +227,21 @@ export async function getDashboardOverview(ownerId: string, workspaceId: string)
     })
   ])
 
-  const cancelledTasks =
-    taskDistribution.find(
-      item => item.status === 'CANCELLED'
-    )?._count._all ?? 0
+  // Use the same authorized groups for charts and KPIs.
+  function count(rows: { status: string; _count: { _all: number } }[], status?: string) {
+    return rows.reduce((sum, row) =>
+      !status || row.status === status ? sum + row._count._all : sum, 0)
+  }
+  const totalLeads = count(leadDistribution)
+  const wonLeads = count(leadDistribution, 'WON')
+  const lostLeads = count(leadDistribution, 'LOST')
+  const totalClients = count(clientDistribution)
+  const activeClients = count(clientDistribution, 'ACTIVE')
+  const totalProjects = count(projectDistribution)
+  const activeProjects = count(projectDistribution, 'IN_PROGRESS')
+  const totalTasks = count(taskDistribution)
+  const completedTasks = count(taskDistribution, 'COMPLETED')
+  const cancelledTasks = count(taskDistribution, 'CANCELLED')
 
   const activeTaskScope = totalTasks - cancelledTasks
 

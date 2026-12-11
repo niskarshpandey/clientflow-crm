@@ -1,3 +1,4 @@
+import { useRecordLink } from '../../hooks/useRecordLink'
 import { useWorkspaceId } from '../../hooks/useWorkspace'
 import { useEffect, useState } from 'react'
 import {
@@ -64,6 +65,8 @@ export default function Clients() {
   const [formOpen, setFormOpen] = useState(false)
   const [editingClient, setEditingClient] = useState<Client>()
   const [viewingClient, setViewingClient] = useState<Client | null>(null)
+
+  useRecordLink(clientsApi.get, setViewingClient, setError)
 
   const [deleteTarget, setDeleteTarget] = useState<Client | null>(null)
   const [deleting, setDeleting] = useState(false)

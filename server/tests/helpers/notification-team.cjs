@@ -31,16 +31,22 @@ async function withTeam(run) {
       assert.equal(res.status,status,method+' '+path+': '+result.message)
       return result
     }
+    function track(table, row) {
+      assert.ok(['Lead', 'Client', 'Project', 'Task'].includes(table))
+      assert.ok([space.id, other.id].includes(row.workspaceId))
+      assert.ok([admin.id, sub.id, user.id].includes(row.ownerId))
+      tracked.push({ table, row })
+    }
     async function create(actor, table, data, ws = space) {
       const {data: row} = await request(actor,'POST','/'+table.toLowerCase()+'s',201,data,ws)
-      tracked.push({table,row})
+      track(table, row)
       return row
     }
     async function assign(path, memberIds) {
       const state = await request(admin,'GET',path,200)
       await request(admin,'PUT',path,200,{memberIds,expectedRevision:state.revision})
     }
-    await run({ admin, sub, user, space, other, subId, userId, request, create, assign, fixtures, db, config })
+    await run({ track, admin, sub, user, space, other, subId, userId, request, create, assign, fixtures, db, config })
   } finally {
     try {
       for (const {table,row} of tracked.reverse()) {

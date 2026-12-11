@@ -1,7 +1,7 @@
 import { test, expect } from './helpers/isolated-test'
 
 test('Mobile responsiveness and navigation', async ({ page, fixtures }) => {
-  test.setTimeout(120000);
+  test.setTimeout(240000);
 
   const app = 'http://localhost:5174';
   const browserErrors: string[] = [];
@@ -78,6 +78,10 @@ test('Mobile responsiveness and navigation', async ({ page, fixtures }) => {
     ['Clients', '/clients'],
     ['Projects', '/projects'],
     ['Tasks', '/tasks'],
+    ['Team', '/team'],
+    ['Activity History', '/activity'],
+    ['Notifications', '/notifications'],
+    ['Calendar', '/calendar'],
     ['Settings', '/settings'],
     ['Dashboard', '/dashboard'],
   ];
@@ -115,6 +119,7 @@ test('Mobile responsiveness and navigation', async ({ page, fixtures }) => {
   await page.keyboard.press('Escape');
   await expect(search).not.toBeVisible();
 
+  await expect(page.getByRole('button', { name: 'Global search' })).toBeFocused();
   console.log('PASS: Mobile global search');
 
   await page.getByRole('button', {
@@ -134,18 +139,28 @@ test('Mobile responsiveness and navigation', async ({ page, fixtures }) => {
   console.log('PASS: Mobile notifications');
 
   const sizes = [
+    { width: 1024, height: 850 },
+    { width: 1440, height: 900 },
     { width: 360, height: 800 },
+    { width: 390, height: 844 },
     { width: 400, height: 544 },
     { width: 768, height: 1024 },
   ];
 
   for (const size of sizes) {
     await page.setViewportSize(size);
-    await expect(menu).toBeVisible();
+    if (size.width < 1024) await expect(menu).toBeVisible();
+    else await expect(menu).toBeHidden();
 
     for (const [label, path] of routes) {
-      await page.goto(`${app}${path}`);
-      await expect(menu).toBeVisible();
+      if (size.width < 1024) await menu.click()
+      await page.getByRole('link', { name: label, exact: true }).click()
+      await expect(page).toHaveURL(`${app}${path}`)
+      if (size.width < 1024) await expect(menu).toBeVisible();
+      else await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
+      await expect(page.locator('main h1').first()).toBeVisible()
+      await expect(page.getByText('Loading page…')).toHaveCount(0)
+      await expect(page.locator('main h1').first()).toContainText(label === 'Tasks' ? 'Task Management' : label)
       await checkOverflow();
 
       console.log(

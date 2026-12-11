@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router-dom'
+import { useRecordLink } from '../../hooks/useRecordLink'
 import { getAssignmentPermissions } from '../../utils/assignmentPermissions'
 import { useWorkspace, useWorkspaceId } from '../../hooks/useWorkspace'
 import { useEffect, useState } from 'react'
@@ -81,20 +81,7 @@ export default function Projects() {
   const [editingProject, setEditingProject] = useState<Project>()
   const [viewingProject, setViewingProject] = useState<Project | null>(null)
 
-  const [params, setParams] = useSearchParams()
-  useEffect(() => {
-    const id = params.get('view')
-    if (!id || params.get('workspace') !== workspaceId || !token) return
-    let current = true
-    projectsApi.get(workspaceId, token, id).then(result => {
-      if (current) setViewingProject(result.data)
-    }).catch(() => {
-      if (current) setError('This project is no longer available.')
-    }).finally(() => {
-      if (current) setParams({}, { replace: true })
-    })
-    return () => { current = false }
-  }, [params, setParams, token, workspaceId])
+  useRecordLink(projectsApi.get, setViewingProject, setError)
 
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null)
   const [deleting, setDeleting] = useState(false)

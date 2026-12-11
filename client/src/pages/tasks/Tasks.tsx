@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router-dom'
+import { useRecordLink } from '../../hooks/useRecordLink'
 import { getAssignmentPermissions } from '../../utils/assignmentPermissions'
 import { useWorkspace, useWorkspaceId } from '../../hooks/useWorkspace'
 import SearchableSelect from '../../components/common/SearchableSelect'
@@ -94,20 +94,7 @@ export default function Tasks() {
   const [editingTask, setEditingTask] = useState<Task | undefined>()
   const [viewingTask, setViewingTask] = useState<Task | null>(null)
 
-  const [params, setParams] = useSearchParams()
-  useEffect(() => {
-    const id = params.get('view')
-    if (!id || params.get('workspace') !== workspaceId || !token) return
-    let current = true
-    tasksApi.get(workspaceId, token, id).then(result => {
-      if (current) setViewingTask(result.data)
-    }).catch(() => {
-      if (current) setError('This task is no longer available.')
-    }).finally(() => {
-      if (current) setParams({}, { replace: true })
-    })
-    return () => { current = false }
-  }, [params, setParams, token, workspaceId])
+  useRecordLink(tasksApi.get, setViewingTask, setError)
 
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null)
   const [deleting, setDeleting] = useState(false)

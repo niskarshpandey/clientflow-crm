@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { test, expect } from './helpers/isolated-test'
 
 test("Workspace search, notifications and filters", async ({ page, request, fixtures }) => {
@@ -97,7 +98,7 @@ test("Workspace search, notifications and filters", async ({ page, request, fixt
     await notificationButton.click();
 
     await expect(
-      notificationDialog.getByText("You're all caught up!"),
+      notificationDialog.getByText("No notifications here"),
     ).toBeVisible();
 
     passed("Empty notification state");
@@ -112,7 +113,7 @@ test("Workspace search, notifications and filters", async ({ page, request, fixt
     today.setUTCHours(0, 0, 0, 0);
 
     const future = new Date(today);
-    future.setUTCDate(future.getUTCDate() + 3);
+    future.setUTCDate(future.getUTCDate() + 2);
 
     const past = new Date(today);
     past.setUTCDate(past.getUTCDate() - 2);
@@ -150,7 +151,7 @@ test("Workspace search, notifications and filters", async ({ page, request, fixt
       status: "IN_PROGRESS",
     });
 
-    await createRecord("tasks", {
+    const taskA = await createRecord("tasks", {
       title: "Workspace Alpha Task",
       projectId: projectA.id,
       status: "TO_DO",
@@ -158,7 +159,7 @@ test("Workspace search, notifications and filters", async ({ page, request, fixt
       dueDate: future.toISOString(),
     });
 
-    await createRecord("tasks", {
+    const taskB = await createRecord("tasks", {
       title: "Workspace Beta Task",
       projectId: projectB.id,
       status: "IN_PROGRESS",
@@ -166,6 +167,7 @@ test("Workspace search, notifications and filters", async ({ page, request, fixt
       dueDate: past.toISOString(),
     });
 
+    execFileSync(process.execPath, ['tests/helpers/scan-deadlines.cjs', workspaceId, account.id], { cwd: '../server' })
     passed("Temporary workspace records created");
 
     const searchButton = page.getByRole("button", {
@@ -223,54 +225,29 @@ test("Workspace search, notifications and filters", async ({ page, request, fixt
     await expect(page).toHaveURL(/\/leads$/);
     await expect(searchDialog).toHaveCount(0);
 
-    passed("Global search navigates to Leads");
+    const editor = page.getByRole('dialog', { name: 'Edit Lead' })
+    await expect(editor.getByLabel(/Full Name/)).toHaveValue('Workspace Alpha Lead')
+    await page.keyboard.press('Escape')
+    await expect(editor).toHaveCount(0)
+    passed("Global search opens the matching lead");
 
     await notificationButton.click();
-
-    await expect(
-      notificationDialog.getByRole("button", { name: /^Workspace Alpha Project Project due:/ }),
-    ).toBeVisible();
-
-    await expect(
-      notificationDialog.getByText("Workspace Alpha Task", { exact: true }),
-    ).toBeVisible();
-
-    passed("Notifications display upcoming records");
-
-    await expect(
-      notificationDialog.getByText(/overdue/i).first(),
-    ).toBeVisible();
-
-    passed("Overdue task notification displayed");
-
-    await notificationDialog
-      .getByRole("button", {
-        name: "Refresh notifications",
-      })
-      .click();
-
-    await expect(
-      notificationDialog.getByText("Workspace Alpha Task", { exact: true }),
-    ).toBeVisible();
-
-    passed("Notification refresh works");
-
-    await notificationDialog
-      .getByText("Workspace Alpha Task", { exact: true })
-      .click();
-
-    await expect(page).toHaveURL(/\/tasks$/);
-    await expect(notificationDialog).toHaveCount(0);
-
-    passed("Notification navigates to Tasks");
-
-    await expect(
-      page.getByText("Workspace Alpha Task", { exact: true }),
-    ).toBeVisible();
-
-    await expect(
-      page.getByText("Workspace Beta Task", { exact: true }),
-    ).toBeVisible();
+    const alertFor = (id: string) => notificationDialog.getByRole('button').filter({ hasText: '#' + id.slice(0, 8) })
+    await expect(alertFor(projectA.id)).toContainText('Project due soon')
+    await expect(alertFor(taskA.id)).toContainText('Task due soon')
+    await expect(alertFor(taskB.id)).toContainText('Task overdue')
+    await expect(notificationDialog.getByText('Workspace Alpha Task')).toHaveCount(0)
+    const refreshed = page.waitForResponse(r => r.url().includes('/notifications?limit=5') && r.ok())
+    await notificationDialog.getByText('Refresh inbox').click()
+    await refreshed
+    await expect(alertFor(taskA.id)).toContainText('Task due soon')
+    await alertFor(taskA.id).click()
+    await expect(page).toHaveURL(/\/tasks$/)
+    await expect(notificationDialog).toHaveCount(0)
+    await expect(page.getByRole('dialog', { name: 'Workspace Alpha Task' })).toBeVisible()
+    await page.getByLabel('Close task details').click()
+    await expect(page.getByText('Workspace Alpha Task', { exact: true })).toBeVisible()
+    await expect(page.getByText('Workspace Beta Task', { exact: true })).toBeVisible()
 
     const projectFilter = page.getByRole("button", {
       name: "Filter by project",

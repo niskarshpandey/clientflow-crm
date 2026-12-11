@@ -1,5 +1,5 @@
 import { useContactAccess, useWorkspaceId } from '../../hooks/useWorkspace'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Search,
@@ -29,6 +29,8 @@ export default function GlobalSearch() {
   const workspaceId = useWorkspaceId()
   const navigate = useNavigate()
 
+  const trigger = useRef<HTMLButtonElement>(null)
+  const dialog = useRef<HTMLDialogElement>(null)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<SearchResult[]>([])
@@ -43,23 +45,16 @@ export default function GlobalSearch() {
     setLoading(false)
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return
 
-    function handleKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setOpen(false)
-        setQuery('')
-        setResults([])
-        setError('')
-        setLoading(false)
-      }
-    }
-
-    window.addEventListener('keydown', handleKey)
-
+    const opener = trigger.current
+    const element = dialog.current
+    element?.showModal()
+    element?.querySelector('input')?.focus()
     return () => {
-      window.removeEventListener('keydown', handleKey)
+      element?.close()
+      opener?.focus()
     }
   }, [open])
 
@@ -145,6 +140,7 @@ export default function GlobalSearch() {
     <>
       <button
         type="button"
+        ref={trigger}
         aria-label="Global search"
         title="Global search"
         onClick={() => setOpen(true)}
@@ -154,22 +150,18 @@ export default function GlobalSearch() {
       </button>
 
       {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 p-4 pt-24"
-          onClick={closeSearch}
+        <dialog
+          ref={dialog}
+          aria-label="Global search"
+          onCancel={closeSearch}
+          onClick={event => { if (event.target === event.currentTarget) closeSearch() }}
+          className="mx-auto my-[10dvh] max-h-[80dvh] w-[calc(100%-2rem)] max-w-2xl overflow-auto rounded-2xl bg-white shadow-2xl backdrop:bg-slate-900/40"
         >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-label="Global search"
-            className="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl"
-            onClick={event => event.stopPropagation()}
-          >
+          <div>
             <div className="flex items-center gap-3 border-b border-slate-200 p-4">
               <Search size={22} className="text-slate-400" />
 
               <input
-                autoFocus
                 aria-label="Search workspace"
                 placeholder={canManage ? "Search leads, clients, projects, tasks..." : "Search projects and tasks..."}
                 value={query}
@@ -232,7 +224,7 @@ export default function GlobalSearch() {
 
                   return (
                     <div key={category} className="mb-4">
-                      <h3 className="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                      <h3 className="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-slate-600">
                         {category}
                       </h3>
 
@@ -241,7 +233,7 @@ export default function GlobalSearch() {
                           type="button"
                           key={item.id}
                           onClick={() => {
-                            navigate(item.path)
+                            navigate(item.path + '?view=' + item.id + '&workspace=' + workspaceId)
                             closeSearch()
                           }}
                           className="flex w-full items-center justify-between rounded-xl p-3 text-left hover:bg-indigo-50"
@@ -263,11 +255,11 @@ export default function GlobalSearch() {
                 })}
             </div>
 
-            <div className="border-t border-slate-200 p-3 text-xs text-slate-400">
+            <div className="border-t border-slate-200 p-3 text-xs text-slate-600">
               Press Esc to close
             </div>
-          </section>
-        </div>
+          </div>
+        </dialog>
       )}
     </>
   )

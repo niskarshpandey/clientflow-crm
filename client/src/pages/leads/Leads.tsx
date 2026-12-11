@@ -1,3 +1,4 @@
+import { useRecordLink } from '../../hooks/useRecordLink'
 import { useWorkspaceId } from '../../hooks/useWorkspace'
 import { useEffect, useState } from 'react'
 import {
@@ -53,6 +54,8 @@ export default function Leads() {
 
   const [formOpen, setFormOpen] = useState(false)
   const [editingLead, setEditingLead] = useState<Lead>()
+  useRecordLink(leadsApi.get, openEdit, setError)
+
   const [deleteTarget, setDeleteTarget] = useState<Lead | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')

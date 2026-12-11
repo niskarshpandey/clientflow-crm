@@ -123,6 +123,7 @@ test('Populated mobile tables and forms', async ({ page, request, fixtures }) =>
 
     const sizes = [
       { width: 360, height: 800 },
+      { width: 390, height: 844 },
       { width: 400, height: 544 },
       { width: 768, height: 1024 },
     ];

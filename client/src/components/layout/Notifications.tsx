@@ -148,6 +148,7 @@ export default function Notifications() {
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
+    root.current?.querySelector<HTMLAnchorElement>('a')?.focus()
     function dismiss(e: PointerEvent) {
       if (e.target instanceof Node && !root.current?.contains(e.target)) setOpen(false)
     }
@@ -157,15 +158,17 @@ export default function Notifications() {
   return <div ref={root} className="relative" onKeyDown={e => {
     if (e.key === 'Escape') { setOpen(false); trigger.current?.focus() }
   }}>
-    <button ref={trigger} aria-label="Notifications" aria-expanded={open} className="relative rounded-lg p-2 hover:bg-slate-100"
+    <button ref={trigger} aria-label="Notifications" aria-haspopup="dialog" aria-expanded={open} className="relative rounded-lg p-2 hover:bg-slate-100"
       onClick={() => setOpen(!open)}><Bell size={20}/>
       {error ? <span className="text-red-700">!</span> : !!data?.unreadCount &&
         <span className="absolute -right-1 -top-1 rounded-full bg-blue-700 px-1.5 text-xs text-white">{data.unreadCount}</span>}
     </button>
-    {open && <section aria-label="Recent notifications" className="fixed inset-x-2 top-16 z-50 max-h-[78dvh] overflow-auto rounded-xl border border-slate-200 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96">
+    {open && <div role="dialog" aria-label="Workspace notifications" className="fixed inset-x-2 top-16 z-50 max-h-[78dvh] overflow-auto rounded-xl border border-slate-200 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96">
+      <section aria-label="Recent notifications">
       <h2 className="px-4 pt-4 font-semibold">Notifications</h2>
       <NoticeList close={() => setOpen(false)} />
       <Link className="block border-t p-4 text-center text-sm font-medium text-blue-700" to="/notifications" onClick={() => setOpen(false)}>View all notifications</Link>
-    </section>}
+      </section>
+    </div>}
   </div>
 }

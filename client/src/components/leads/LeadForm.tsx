@@ -1,5 +1,5 @@
 import { useWorkspace } from '../../hooks/useWorkspace'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { X, Loader2 } from 'lucide-react'
 
@@ -30,6 +30,12 @@ export default function LeadForm({
   onSave
 }: Props) {
   const { activeWorkspace } = useWorkspace()
+  const dialog = useRef<HTMLDialogElement>(null)
+  useLayoutEffect(() => {
+    const element = dialog.current
+    element?.showModal()
+    return () => element?.close()
+  }, [])
   const financial = activeWorkspace?.role === 'ADMIN'
   const [name, setName] = useState(lead?.name ?? '')
   const [email, setEmail] = useState(lead?.email ?? '')
@@ -115,12 +121,15 @@ export default function LeadForm({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
-      <section
-        role="dialog"
+      <dialog
+        ref={dialog}
+        onCancel={event => {
+          event.preventDefault()
+          if (!saving) onClose()
+        }}
         aria-modal="true"
         aria-labelledby="lead-form-title"
-        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+        className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl backdrop:bg-slate-950/50 overflow-y-auto rounded-2xl bg-white shadow-2xl"
       >
         <header className="flex items-center justify-between border-b border-slate-200 p-6">
           <div>
@@ -282,7 +291,6 @@ export default function LeadForm({
             </button>
           </footer>
         </form>
-      </section>
-    </div>
+      </dialog>
   )
 }
