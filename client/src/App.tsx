@@ -1,4 +1,5 @@
 import { useContactAccess } from './hooks/useWorkspace'
+import Inbox from './pages/Inbox'
 import ActivityHistory from './pages/ActivityHistory'
 import Team from './pages/Team'
 import AcceptInvitation from './pages/auth/AcceptInvitation'
@@ -69,6 +70,7 @@ function App() {
                 element={<Workspaces />}
               />
 
+              <Route path="notifications" element={<Inbox />} />
               <Route path="activity" element={<ActivityHistory />} />
               <Route path="team" element={<Team />} />
 

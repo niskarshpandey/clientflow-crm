@@ -1,3 +1,4 @@
+import { notifyAssignment } from '../notifications/service'
 import { recordAudit } from '../audit/audit.service'
 import { createHash } from 'node:crypto'
 import { prisma } from '../../config/prisma'
@@ -382,6 +383,10 @@ export async function replaceAssignments(
     const afterIds = new Set(data.map(row => row.memberId))
     const added = data.filter(row => !beforeIds.has(row.memberId)).length
     const removed = existing.filter(row => !afterIds.has(row.memberId)).length
+    if (added) {
+      await notifyAssignment(tx, workspaceId, userId, resource, resourceId, nextVersion,
+        data.filter(row => !beforeIds.has(row.memberId)).map(row => row.memberId))
+    }
     if (added || removed) {
       await recordAudit(tx, userId, workspaceId, resourceId, {
         entity: resource === 'project' ? 'Project' : 'Task',

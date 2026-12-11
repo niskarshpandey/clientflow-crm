@@ -12,6 +12,7 @@ import leadRouter from './modules/leads/lead.routes'
 import clientRouter from './modules/clients/client.routes'
 import projectRouter from './modules/projects/project.routes'
 import taskRouter from './modules/tasks/task.routes'
+import notifications from './modules/notifications/routes'
 import activityRouter from './modules/audit/activity.routes'
 import dashboardRouter from './modules/dashboard/dashboard.routes'
 import settingsRouter from './modules/settings/settings.routes'
@@ -76,6 +77,7 @@ app.use('/api/leads', leadRouter)
 app.use('/api/clients', clientRouter)
 app.use('/api/projects', projectRouter)
 app.use('/api/tasks', taskRouter)
+app.use('/api/notifications', notifications)
 app.use('/api/activity', activityRouter)
 app.use('/api/dashboard', dashboardRouter)
 app.use('/api/settings', settingsRouter)

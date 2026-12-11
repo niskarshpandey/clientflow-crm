@@ -136,6 +136,7 @@ enum ProjectPriority {
 }
 
 model Project {
+  notifications Notification[]
   assignmentVersion ProjectAssignmentVersion?
   assignments ProjectAssignment[]
   tasks       Task[]
@@ -194,6 +195,7 @@ enum TaskPriority {
 }
 
 model Task {
+  notifications Notification[]
   assignmentVersion TaskAssignmentVersion?
   assignments TaskAssignment[]
   id          String           @id @default(uuid())
@@ -276,6 +278,8 @@ model Workspace {
 }
 
 model WorkspaceMember {
+  preference NotificationPreference?
+  notifications Notification[]
   projectAssignments ProjectAssignment[]
   taskAssignments    TaskAssignment[]
   id                 String              @id @default(uuid())
@@ -443,4 +447,54 @@ model TaskAssignment {
   @@unique([taskId, memberId])
   @@index([workspaceId, memberId])
   @@index([workspaceId, taskId])
+}
+
+enum NotificationType {
+  PROJECT_ASSIGNED
+  TASK_ASSIGNED
+  PROJECT_STATUS
+  TASK_STATUS
+  INVITATION_ACCEPTED
+  ROLE_CHANGED
+  MEMBER_REMOVED
+  WORKSPACE_RENAMED
+}
+
+enum NotificationPriority {
+  NORMAL
+  HIGH
+}
+
+model Notification {
+  id String @id @default(uuid()) @db.Uuid
+  workspaceId String
+  memberId String
+  member WorkspaceMember @relation(fields: [memberId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  type NotificationType
+  priority NotificationPriority @default(NORMAL)
+  projectId String?
+  taskId String?
+  project Project? @relation(fields: [projectId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  task Task? @relation(fields: [taskId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  readAt DateTime? @db.Timestamptz(3)
+  eventKey String @db.VarChar(160)
+
+  @@unique([memberId, eventKey])
+  @@index([workspaceId, memberId, createdAt, id])
+  @@index([workspaceId, memberId, readAt])
+  @@index([projectId, workspaceId])
+  @@index([taskId, workspaceId])
+}
+
+model NotificationPreference {
+  memberId String @id
+  workspaceId String
+  member WorkspaceMember @relation(fields: [memberId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  assignments Boolean @default(true)
+  updates Boolean @default(true)
+  deadlines Boolean @default(true)
+  team Boolean @default(true)
+
+  @@unique([memberId, workspaceId])
 }

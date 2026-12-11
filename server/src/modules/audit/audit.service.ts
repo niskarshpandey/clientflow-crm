@@ -1,3 +1,4 @@
+import { notifyEvent } from '../notifications/service'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { randomUUID } from 'node:crypto'
 import type { RequestHandler } from 'express'
@@ -86,7 +87,8 @@ export async function recordAudit(
     where: { workspaceId_userId: { workspaceId, userId: actorUserId } },
     select: { role: true }
   })
-  await tx.auditLog.create({
+  const entry = await tx.auditLog.create({
+    select: { id: true },
     data: {
       workspaceId, actorUserId, actorRole: actor.role, entityId,
       entityType: event.entity, action: event.action, metadata,
@@ -94,4 +96,5 @@ export async function recordAudit(
       requestId: requests.getStore()
     }
   })
+  await notifyEvent(tx, workspaceId, actorUserId, entityId, entry.id, event.entity, event.action)
 }
